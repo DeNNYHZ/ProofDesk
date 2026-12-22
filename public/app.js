@@ -1,0 +1,306 @@
+import { EFFORTS, KINDS, STAGES, exportMarkdown, normalizeEntry, normalizeWorkspace, summarize } from './model.js';
+
+const STORE = 'proofdesk.workspace.v1';
+const byId = id => document.getElementById(id);
+const entryForm = byId('entry-form');
+const projectForm = byId('project-form');
+const field = (form, name) => form.elements.namedItem(name);
+const dateToday = () => new Date().toISOString().slice(0, 10);
+const symbols = { Research: '◇', Decision: '→', Design: '□', Code: '〈〉', Test: '✓', Release: '↑', 'Run note': '≡' };
+
+function sample() {
+  const examples = [
+    ['Deliver', 'Release', 'Prepare the first demo archive', 'The setup guide is written. A clean extraction still needs checking.', '2026-11-09', 'draft'],
+    ['Verify', 'Test', 'Reload preserves a trail report', 'Browser check: create a report, reload, and confirm the condition and date remain visible.', '2026-11-08', 'verified'],
+    ['Build', 'Code', 'Save a trail report offline', 'The sample implementation stores condition, location, and time in the browser.', '2026-11-07', 'verified'],
+    ['Design', 'Design', 'Sketch the mobile trail log', 'Compare the sketch against the implemented mobile layout before review.', '2026-11-06', 'draft'],
+    ['Define', 'Decision', 'Agree what a trail report needs', 'A report needs a place, a trail condition, and the observation date.', '2026-11-05', 'verified'],
+    ['Understand', 'Research', 'Record why trail reports get lost', 'Hikers describe muddy sections in group threads. Reports are hard to find on the next trip.', '2026-11-04', 'verified']
+  ];
+  return normalizeWorkspace({
+    version: 1, title: 'TrailNote', goal: 'A trail-condition log for hikers who want recent observations in one place.', example: true,
+    entries: examples.map(([stage, kind, title, proof, date, status], index) => ({
+      id: 'demo-' + (index + 1), stage, kind, title, proof, date, status
+    }))
+  });
+}
+
+let workspace;
+let loadWarning = '';
+try {
+  const saved = localStorage.getItem(STORE);
+  workspace = saved ? normalizeWorkspace(JSON.parse(saved)) : sample();
+} catch {
+  workspace = sample();
+  loadWarning = 'The saved workspace could not be loaded. The sample is open.';
+}
+
+let selectedStage = '';
+let statusFilter = 'all';
+let editingId = null;
+let replacingSample = false;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function showFeedback(message) {
+  const box = byId('feedback');
+  box.textContent = message;
+  box.hidden = !message;
+}
+
+function formError(id, message) {
+  const box = byId(id);
+  box.textContent = message;
+  box.hidden = !message;
+}
+
+function saveWorkspace(next) {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(next));
+  } catch {
+    throw new Error('The workspace could not be saved on this device. Check available browser storage.');
+  }
+  workspace = next;
+}
+
+function selectStage(stage) {
+  selectedStage = stage;
+  statusFilter = 'all';
+  byId('search').value = '';
+  render();
+}
+
+function renderEntry(entry) {
+  const row = element('article', 'entry');
+  const icon = element('span', 'entry-symbol', symbols[entry.kind]);
+  icon.setAttribute('aria-hidden', 'true');
+  const main = element('div');
+  const meta = element('div', 'entry-meta');
+  const displayDate = new Date(entry.date + 'T00:00:00Z').toLocaleDateString(undefined, {
+    dateStyle: 'medium', timeZone: 'UTC'
+  });
+  meta.append(element('span', '', entry.stage), element('span', '', entry.kind), element('span', '', displayDate));
+  main.append(meta, element('h3', '', entry.title));
+  if (entry.proof) main.append(element('p', '', entry.proof));
+  if (entry.source) {
+    const link = element('a', '', 'Open proof ↗');
+    link.href = entry.source;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    main.append(link);
+  }
+  const run = [entry.model, entry.effort && entry.effort + ' effort',
+    entry.tokens !== null && entry.tokens.toLocaleString() + ' tokens',
+    entry.duration !== null && entry.duration + ' s'].filter(Boolean);
+  if (run.length) main.append(element('p', 'run-note', run.join(' · ')));
+
+  const review = element('div', 'entry-review');
+  const verified = entry.status === 'verified';
+  const edit = element('button', '', 'Edit');
+  edit.setAttribute('aria-label', 'Edit ' + entry.title);
+  edit.addEventListener('click', () => openEntry(entry));
+  review.append(element('span', 'status-tag' + (verified ? ' verified' : ''), verified ? 'Reviewed' : 'Pending'), edit);
+  row.append(icon, main, review);
+  return row;
+}
+
+function render() {
+  const counts = summarize(workspace.entries);
+  byId('sample-label').hidden = !workspace.example;
+  byId('project-title').textContent = workspace.title;
+  byId('project-goal').textContent = workspace.goal;
+  byId('project-goal').hidden = !workspace.goal;
+  byId('covered-count').textContent = counts.covered.length + ' / ' + STAGES.length;
+  byId('reviewed-count').textContent = counts.reviewed;
+  byId('draft-count').textContent = counts.drafts;
+  byId('all-count').textContent = workspace.entries.length;
+  byId('all-stages').setAttribute('aria-pressed', String(!selectedStage));
+
+  const coverage = byId('coverage');
+  const nav = byId('stage-nav');
+  coverage.replaceChildren();
+  nav.replaceChildren();
+  for (const stage of STAGES) {
+    const covered = counts.covered.includes(stage);
+    const count = workspace.entries.filter(entry => entry.stage === stage).length;
+    const navItem = element('button', 'nav-item');
+    const dot = element('span', 'nav-dot' + (covered ? ' covered' : ''));
+    dot.setAttribute('aria-hidden', 'true');
+    navItem.append(dot, document.createTextNode(stage), element('span', 'nav-count', count));
+    const step = element('button', covered ? 'covered' : '', stage);
+    step.setAttribute('aria-label', stage + ': ' + (covered ? 'reviewed evidence' : 'no reviewed evidence'));
+    for (const button of [navItem, step]) {
+      button.setAttribute('aria-pressed', String(stage === selectedStage));
+      button.addEventListener('click', () => selectStage(stage));
+    }
+    nav.append(navItem);
+    coverage.append(step);
+  }
+
+  byId('view-title').textContent = selectedStage || 'All evidence';
+  for (const button of byId('status-filter').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.filter === statusFilter));
+  }
+  const query = byId('search').value.trim().toLowerCase();
+  const visible = workspace.entries.filter(entry =>
+    (!selectedStage || entry.stage === selectedStage) &&
+    (statusFilter === 'all' || entry.status === statusFilter) &&
+    [entry.title, entry.proof, entry.kind, entry.stage, entry.model].join(' ').toLowerCase().includes(query)
+  ).sort((a, b) => b.date.localeCompare(a.date));
+  byId('view-summary').textContent = visible.length + (visible.length === 1 ? ' entry' : ' entries') +
+    (visible.length !== workspace.entries.length ? ' shown · ' + workspace.entries.length + ' total' : '');
+  const list = byId('entry-list');
+  list.replaceChildren(...visible.map(renderEntry));
+  if (!visible.length) {
+    list.append(element('p', 'empty', statusFilter !== 'all' || query
+      ? 'No evidence matches these filters.'
+      : 'No evidence here yet. Add a claim and the proof that supports it.'));
+  }
+}
+
+function openEntry(entry) {
+  editingId = entry?.id || null;
+  entryForm.reset();
+  const values = entry || { stage: selectedStage || STAGES[0], kind: 'Test', status: 'draft', date: dateToday() };
+  for (const [name, value] of Object.entries(values)) {
+    const input = field(entryForm, name);
+    if (input) input.value = value ?? '';
+  }
+  byId('run-details').open = Boolean(entry && (entry.model || entry.effort || entry.tokens !== null || entry.duration !== null));
+  byId('entry-heading').textContent = entry ? 'Edit evidence' : 'Add evidence';
+  byId('delete-entry').hidden = !entry;
+  formError('entry-error', '');
+  byId('entry-dialog').showModal();
+}
+
+function download(filename, type, data) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const link = element('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const filename = suffix => (workspace.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'proofdesk') + suffix;
+for (const [name, items] of [['stage', STAGES], ['kind', KINDS], ['effort', EFFORTS]]) {
+  for (const item of items) field(entryForm, name).append(new Option(item, item));
+}
+
+byId('all-stages').addEventListener('click', () => selectStage(''));
+byId('search').addEventListener('input', render);
+byId('status-filter').addEventListener('click', event => {
+  if (!event.target.dataset.filter) return;
+  statusFilter = event.target.dataset.filter;
+  render();
+});
+byId('add-entry').addEventListener('click', () => openEntry());
+
+for (const name of ['proof', 'source']) {
+  field(entryForm, name).addEventListener('input', () => {
+    if (editingId) field(entryForm, 'status').value = 'draft';
+  });
+}
+
+entryForm.addEventListener('submit', event => {
+  event.preventDefault();
+  try {
+    const entry = normalizeEntry({ ...Object.fromEntries(new FormData(entryForm)), id: editingId || crypto.randomUUID() });
+    const entries = editingId ? workspace.entries.map(item => item.id === editingId ? entry : item) : [entry, ...workspace.entries];
+    saveWorkspace({ ...workspace, entries });
+    byId('entry-dialog').close();
+    selectStage(selectedStage && entry.stage !== selectedStage ? entry.stage : selectedStage);
+    showFeedback('Evidence saved.');
+  } catch (error) {
+    formError('entry-error', error.message);
+  }
+});
+
+byId('delete-entry').addEventListener('click', () => {
+  if (!editingId || !confirm('Delete this evidence entry?')) return;
+  try {
+    saveWorkspace({ ...workspace, entries: workspace.entries.filter(entry => entry.id !== editingId) });
+    byId('entry-dialog').close();
+    render();
+    showFeedback('Evidence deleted.');
+  } catch (error) {
+    formError('entry-error', error.message);
+  }
+});
+
+byId('edit-project').addEventListener('click', () => {
+  replacingSample = false;
+  field(projectForm, 'title').value = workspace.title;
+  field(projectForm, 'goal').value = workspace.goal;
+  byId('clear-sample').hidden = !workspace.example;
+  byId('project-heading').textContent = 'Project settings';
+  formError('project-error', '');
+  byId('project-dialog').showModal();
+});
+
+byId('clear-sample').addEventListener('click', () => {
+  replacingSample = true;
+  field(projectForm, 'title').value = '';
+  field(projectForm, 'goal').value = '';
+  byId('project-heading').textContent = 'Start a project';
+  byId('clear-sample').hidden = true;
+  field(projectForm, 'title').focus();
+});
+
+projectForm.addEventListener('submit', event => {
+  event.preventDefault();
+  try {
+    const project = Object.fromEntries(new FormData(projectForm));
+    const next = normalizeWorkspace({ ...workspace, ...project,
+      entries: replacingSample ? [] : workspace.entries, example: !replacingSample && workspace.example });
+    if (replacingSample && !confirm('Replace the current sample workspace and all its entries?')) return;
+    saveWorkspace(next);
+    byId('project-dialog').close();
+    selectStage('');
+    showFeedback(replacingSample ? 'New workspace created.' : 'Project settings saved.');
+  } catch (error) {
+    formError('project-error', error.message);
+  }
+});
+
+for (const close of document.querySelectorAll('[data-close]')) {
+  close.addEventListener('click', () => byId(close.dataset.close).close());
+}
+
+byId('export-pack').addEventListener('click', () => {
+  download(filename('-evidence-pack.md'), 'text/markdown;charset=utf-8', exportMarkdown(workspace));
+  showFeedback('Evidence Pack exported.');
+});
+byId('download-backup').addEventListener('click', () => {
+  byId('backup-menu').open = false;
+  download(filename('-backup.json'), 'application/json', JSON.stringify(workspace, null, 2));
+  showFeedback('Workspace backup exported.');
+});
+byId('import-backup').addEventListener('click', () => {
+  byId('backup-menu').open = false;
+  byId('backup-file').click();
+});
+byId('backup-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const next = normalizeWorkspace(JSON.parse(await file.text()));
+    if (!confirm('Restore "' + next.title + '"? This replaces the workspace currently on this device.')) return;
+    saveWorkspace(next);
+    selectStage('');
+    showFeedback('Workspace restored.');
+  } catch (error) {
+    showFeedback(error instanceof SyntaxError ? 'This file is not a valid JSON backup.' : error.message);
+  }
+});
+
+render();
+if (loadWarning) showFeedback(loadWarning);

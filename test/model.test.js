@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { STAGES, exportMarkdown, normalizeEntry, normalizeWorkspace, summarize } from '../public/model.js';
+
+const base = {
+  id: 'sample', title: 'Run baseline checks', stage: 'Verify', kind: 'Test',
+  date: '2024-02-29', status: 'draft'
+};
+
+test('a claim without proof can stay pending but cannot be reviewed', () => {
+  const pending = normalizeEntry(base);
+  assert.deepEqual(summarize([pending]), { reviewed: 0, drafts: 1, covered: [] });
+  assert.throws(() => normalizeEntry({ ...base, status: 'verified', proof: '  ' }), /before marking/);
+  const withProof = normalizeEntry({ ...base, proof: 'Six tests passed' });
+  assert.deepEqual(summarize([withProof]).covered, []);
+});
+
+test('two reviewed claims in the same stage cover it once', () => {
+  const a = normalizeEntry({ ...base, status: 'verified', proof: 'Six tests passed' });
+  const b = normalizeEntry({ ...base, id: 'b', status: 'verified', source: 'https://example.org/results' });
+  assert.deepEqual(summarize([a, b]), { reviewed: 2, drafts: 0, covered: ['Verify'] });
+  assert.deepEqual(summarize([{ ...a, status: 'draft' }]).covered, []);
+});
+
+test('evidence links admit HTTP and HTTPS and reject credentials and script URLs', () => {
+  assert.equal(normalizeEntry({ ...base, source: 'https://example.org' }).source, 'https://example.org/');
+  for (const source of ['javascript:alert(1)', 'file:///documents/checks', 'https://user:pw@example.org']) {
+    assert.throws(() => normalizeEntry({ ...base, source }), /HTTP or HTTPS/);
+  }
+});
+
+test('calendar and optional run fields preserve valid zero and reject invalid values', () => {
+  const entry = normalizeEntry({ ...base, date: ' 2024-02-29 ', tokens: '0', duration: 0, effort: 'Medium' });
+  assert.equal(entry.date, '2024-02-29');
+  assert.equal(entry.tokens, 0);
+  assert.equal(entry.duration, 0);
+  assert.equal(normalizeEntry(base).tokens, null);
+  assert.throws(() => normalizeEntry({ ...base, date: '2023-02-29' }), /calendar date/);
+  assert.throws(() => normalizeEntry({ ...base, tokens: '-1' }), /whole number/);
+  assert.throws(() => normalizeEntry({ ...base, duration: '1.2' }), /whole number/);
+  assert.throws(() => normalizeEntry({ ...base, effort: 'Ultra' }), /reasoning effort/);
+});
+
+test('backups round-trip a workspace and reject invalid or duplicate records', () => {
+  const workspace = normalizeWorkspace({ version: 1, title: 'Test project', entries: [base] });
+  assert.deepEqual(normalizeWorkspace(JSON.parse(JSON.stringify(workspace))), workspace);
+  assert.throws(() => normalizeWorkspace({ ...workspace, version: 3 }), /ProofDesk JSON/);
+  assert.throws(() => normalizeWorkspace({ ...workspace, entries: [base, base] }), /duplicate/);
+  assert.throws(() => normalizeWorkspace({ ...workspace, entries: [{ ...base, stage: 'Other' }] }), /lifecycle stage/);
+});
+
+test('Markdown includes every stage, pending statuses, and recorded model usage', () => {
+  const entry = { ...base, model: 'test-model', tokens: 0, duration: 4, proof: 'Pending log' };
+  const workspace = normalizeWorkspace({ version: 1, title: 'Test project', entries: [entry] });
+  const report = exportMarkdown(workspace);
+  for (const stage of STAGES) assert.match(report, new RegExp('^## ' + stage + '$', 'm'));
+  assert.match(report, /0 of 8 stages have reviewed evidence/);
+  assert.match(report, /Pending review/);
+  assert.match(report, /Model: test-model · Tokens: 0 · Elapsed: 4 s/);
+  assert.match(report, /No evidence recorded/);
+});
