@@ -4,7 +4,7 @@ ProofDesk is a standalone evidence workspace for solo builders. Record what chan
 
 ## Run locally
 
-Use Node.js 22 or newer. No package installation is needed.
+Download and extract the [runnable ZIP](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.1.1/ProofDesk-0.1.1.zip), then run these commands from the extracted project folder. Use Node.js 22 or newer. No package installation is needed.
 
 ```sh
 npm test
