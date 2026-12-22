@@ -54,6 +54,7 @@
             <div><span>Stages covered</span><strong id="covered-count"></strong></div>
             <div><span>Reviewed entries</span><strong id="reviewed-count"></strong></div>
             <div><span>Pending review</span><strong id="draft-count"></strong></div>
+            <div><span>File mismatches</span><strong id="mismatch-count"></strong></div>
           </div>
           <div id="coverage" class="coverage" aria-label="Coverage by stage"></div>
         </section>
@@ -71,6 +72,7 @@
               <button data-filter="all" aria-pressed="true">All</button>
               <button data-filter="verified" aria-pressed="false">Reviewed</button>
               <button data-filter="draft" aria-pressed="false">Pending</button>
+              <button data-filter="changed" aria-pressed="false">File changed</button>
             </div>
             <input type="search" id="search" placeholder="Search evidence…" aria-label="Search evidence">
           </div>
@@ -82,6 +84,7 @@
   </div>
 
   <input id="backup-file" type="file" accept=".json,application/json" hidden>
+  <input id="check-file" type="file" hidden>
 
   <dialog id="entry-dialog" aria-labelledby="entry-heading">
     <form id="entry-form">
@@ -97,9 +100,29 @@
       </div>
       <label>Proof note <textarea name="proof" rows="3" placeholder="What result or artifact supports this claim?"></textarea></label>
       <label>Evidence link <input name="source" type="url" placeholder="https://"></label>
+      <details id="artifact-details">
+        <summary>Proof file fingerprint</summary>
+        <div class="provenance-panel">
+          <p id="artifact-summary" role="status"></p>
+          <div class="provenance-actions">
+            <button id="choose-proof-file" type="button" class="button secondary">Pin proof file</button>
+            <button id="remove-artifact" type="button" class="button secondary" hidden>Remove pin</button>
+          </div>
+          <input id="pin-file" type="file" hidden>
+        </div>
+      </details>
       <details id="run-details">
         <summary>Codex run details</summary>
-        <div class="form-grid">
+        <div class="provenance-panel">
+          <p id="run-summary" role="status"></p>
+          <div class="provenance-actions">
+            <button id="choose-run-file" type="button" class="button secondary">Import Codex JSONL</button>
+            <button id="remove-run" type="button" class="button secondary" hidden>Use manual fields</button>
+          </div>
+          <label id="run-picker" hidden>Choose a recorded turn <select id="run-choice"></select></label>
+          <input id="run-file" type="file" accept=".jsonl,.ndjson" hidden>
+        </div>
+        <div id="manual-run-fields" class="form-grid">
           <label>Model <input name="model" placeholder="Model reported by Codex"></label>
           <label>Reasoning effort <select name="effort"><option value="">Unrecorded</option></select></label>
           <label>Tokens <input name="tokens" type="number" min="0" step="1" placeholder="Unrecorded"></label>

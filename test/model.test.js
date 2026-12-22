@@ -44,7 +44,7 @@ test('calendar and optional run fields preserve valid zero and reject invalid va
 test('backups round-trip a workspace and reject invalid or duplicate records', () => {
   const workspace = normalizeWorkspace({ version: 2, title: 'Test project', entries: [base] });
   assert.deepEqual(normalizeWorkspace(JSON.parse(JSON.stringify(workspace))), workspace);
-  assert.throws(() => normalizeWorkspace({ ...workspace, version: 3 }), /ProofDesk JSON/);
+  assert.throws(() => normalizeWorkspace({ ...workspace, version: 4 }), /ProofDesk JSON/);
   assert.throws(() => normalizeWorkspace({ ...workspace, entries: [base, base] }), /duplicate/);
   assert.throws(() => normalizeWorkspace({ ...workspace, entries: [{ ...base, stage: 'Other' }] }), /lifecycle stage/);
 });
@@ -54,13 +54,24 @@ test('old workspaces migrate without dropping proof or combining records', () =>
     ...base, id: String(id), stage, status: 'verified', proof: 'Result ' + id, tokens: id
   }));
   const migrated = normalizeWorkspace({ version: 1, title: 'Earlier backup', entries });
-  assert.equal(migrated.version, 2);
+  assert.equal(migrated.version, 3);
   assert.deepEqual(migrated.entries.map(entry => entry.stage), ['Understand', 'Plan', 'Plan', 'Test', 'Ship']);
   assert.deepEqual(migrated.entries.map(({ stage, ...entry }) => entry),
-    entries.map(({ stage, ...entry }) => ({ ...entry, source: '', model: '', effort: '', duration: null })));
+    entries.map(({ stage, ...entry }) => ({ ...entry, source: '', model: '', effort: '', duration: null, artifact: null, run: null })));
   assert.deepEqual(summarize(migrated.entries).covered, ['Understand', 'Plan', 'Test', 'Ship']);
   assert.deepEqual(normalizeWorkspace(migrated), migrated);
   assert.throws(() => normalizeWorkspace({ ...migrated, entries }), /lifecycle stage/);
+});
+
+test('prior v2 workspaces carry manual evidence forward without inventing provenance', () => {
+  const workspace = normalizeWorkspace({ version: 2, title: 'Manual project', entries: [{
+    ...base, proof: 'Original result', model: 'recorded-model', effort: 'Medium', tokens: 0, duration: 7, status: 'verified'
+  }] });
+  assert.equal(workspace.version, 3);
+  assert.equal(workspace.entries[0].artifact, null);
+  assert.equal(workspace.entries[0].run, null);
+  assert.deepEqual(summarize(workspace.entries).covered, ['Test']);
+  assert.match(exportMarkdown(workspace), /Model: recorded-model · Effort: Medium · Tokens: 0 · Elapsed: 7 s/);
 });
 
 test('Markdown includes every stage, pending statuses, and recorded model usage', () => {

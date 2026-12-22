@@ -1,0 +1,2 @@
+Fictional TrailNote test result
+The saved trail observation was restored after reloading the workspace.

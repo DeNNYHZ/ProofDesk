@@ -1,0 +1,12 @@
+{"timestamp":"2026-12-01T09:00:00Z","type":"session_meta","payload":{"id":"fictional-demo-session"}}
+{"timestamp":"2026-12-01T09:00:01Z","type":"event_msg","payload":{"type":"task_started","turn_id":"demo-turn-a"}}
+{"timestamp":"2026-12-01T09:00:01Z","type":"turn_context","payload":{"turn_id":"demo-turn-a","model":"example-model","effort":"medium"}}
+{"timestamp":"2026-12-01T09:00:02Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"FICTIONAL PROMPT THIS TEXT MUST NOT APPEAR IN THE PACK"}]}}
+{"timestamp":"2026-12-01T09:00:03Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":1000,"cached_input_tokens":800},"last_token_usage":{"total_tokens":80,"cached_input_tokens":40}}}}
+{"timestamp":"2026-12-01T09:00:04Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":1000,"cached_input_tokens":800},"last_token_usage":{"total_tokens":80,"cached_input_tokens":40}}}}
+{"timestamp":"2026-12-01T09:00:05Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":1120,"cached_input_tokens":900},"last_token_usage":{"total_tokens":120,"cached_input_tokens":100}}}}
+{"timestamp":"2026-12-01T09:00:06Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"demo-turn-a","duration_ms":4800,"last_agent_message":"FICTIONAL REPLY THIS TEXT MUST NOT APPEAR IN THE PACK"}}
+{"timestamp":"2026-12-01T09:10:00Z","type":"event_msg","payload":{"type":"task_started","turn_id":"demo-turn-b"}}
+{"timestamp":"2026-12-01T09:10:00Z","type":"turn_context","payload":{"turn_id":"demo-turn-b","model":"example-model","effort":"low"}}
+{"timestamp":"2026-12-01T09:10:10Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":1250,"cached_input_tokens":1010},"last_token_usage":{"total_tokens":130,"cached_input_tokens":110}}}}
+{"timestamp":"2026-12-01T09:10:12Z","type":"event_msg","payload":{"type":"turn_aborted","turn_id":"demo-turn-b","duration_ms":12000}}

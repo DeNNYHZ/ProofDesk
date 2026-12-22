@@ -6,6 +6,7 @@
 | Project scope | A new, standalone app built individually with Codex for the 1-Month Build Challenge |
 | Public repository | [DeNNYHZ/ProofDesk](https://github.com/DeNNYHZ/ProofDesk) |
 | Runnable release | [ProofDesk-0.1.1.zip](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.1.1/ProofDesk-0.1.1.zip) |
+| Advanced release candidate | ProofDesk 0.2.0 is prepared locally. The public link above is the published baseline. |
 | Submission status | Draft. No contest entry has been sent. |
 | Sample screen | [TrailNote demo](proofdesk-demo.png) |
 
@@ -15,17 +16,23 @@ The stage names follow the official challenge brief supplied in the conversation
 
 On 22 December 2026, the user asked to choose and build a standalone challenge project. In the previous project they had to reconstruct what they had done, find supporting files, and recover model and usage details. ProofDesk captures evidence during a build so the author can see gaps before assembling a submission. Independent user interviews and measured time savings are pending.
 
+The advanced iteration addresses two gaps in the initial workflow. Manually typed run details have no recorded source, and a file can change after someone reviews the claim it supports.
+
 ## 2. Plan
 
 Codex presented an evidence workspace, a handoff workspace, and a deadline tracker. The user selected **ProofDesk — collect and verify project evidence**. The initial scope was one local workspace with review states, search and filters, optional Codex telemetry, Markdown export, and JSON backup and restore.
 
 A throwaway browser prototype exercised three transitions. A claim cannot be reviewed without proof, adding proof alone does not mark it reviewed, and withdrawing review removes stage coverage.
 
+For v0.2.0 the plan was to import a selected Codex telemetry turn, pin the supporting file, and return a claim to pending when rechecking detects a different file. The workspace stores only the allowlisted run fields and the proof file's metadata and fingerprint.
+
 ## 3. Build
 
 ProofDesk uses dependency-free client JavaScript and a loopback Node.js launcher. The [evidence model](../public/model.js) validates entries and backups and formats Markdown. The [browser app](../public/app.js) handles the workspace, storage, review flow, and exports. TrailNote is fictional demo data. It does not contribute evidence to the ProofDesk entry.
 
 When the official stages arrived, the app moved from provisional labels to the specified sequence. The workspace and JSON backup reader migrate earlier labels while preserving entry IDs, review state, proof, and run metadata.
+
+[The provenance module](../public/provenance.js) extracts selected turn metadata, accounts for cumulative usage counters, and computes local SHA-256 file fingerprints using [the browser's digest API](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest). The file check updates review state while preserving the original fingerprint. Markdown and portable backups include the resulting metadata.
 
 ## 4. Test
 
@@ -35,6 +42,9 @@ When the official stages arrived, the app moved from provisional labels to the s
 | Desktop and 390px browser walkthrough | Verified adding evidence, rejecting a review without proof, re-review after proof edits, search and status filters, persistence after reload, Markdown download, valid and invalid JSON restores, and replacing the sample with a new project. |
 | Alignment release `npm test` | Seven tests passed. The regression suite exercises both workspace versions, the official Markdown order, and coverage when two earlier stages map to Plan. |
 | Browser check of stage alignment | Verified the official order in the interface and exported Markdown. A stored earlier workspace and an uploaded version 1 backup both opened with their original review status, proof, and run details. No horizontal overflow at 390 pixels. |
+| Provenance release `npm test` | Twelve tests passed. Coverage includes existing backups, repeated and reset token counters, missing usage, removal of prompt and reply text, SHA-256 fingerprinting, and review withdrawal when selected bytes differ. |
+| Provenance browser check | Chose one turn from the fictional log, pinned and rechecked proof, verified review withdrawal after a changed file, and confirmed that it persisted after reload. The downloaded pack contained the fingerprint and telemetry without the original content. The workflow fit a 390-pixel viewport. [Screenshot](proofdesk-provenance.png) |
+| Real Codex rollout format | A local format check recovered a completed turn with observed usage. The source log was kept out of the repository and release. |
 
 ## 5. Review
 
@@ -42,13 +52,19 @@ The first browser export assertion expected a literal period where Markdown esca
 
 The source and sample are separate from ShopLedger. The sample consists of fictional trail observations. ProofDesk's evidence records the actual work from this repository.
 
+The provenance review separated a file match from a human claim review. Selecting a mismatching file revokes review. Showing the original file again clears the mismatch but leaves the entry pending until a person reviews it. Imported usage describes what the selected log records. It does not establish billing or prove a project claim.
+
 ## 6. Document
 
 The [README](../README.md) documents local startup, a judge walkthrough, and backup compatibility. [AGENTS.md](../AGENTS.md) records the review rule and working conventions. This pack records the actual stages, verified outcomes, and model evidence.
 
+The README now includes a reproducible provenance walkthrough and fictional examples for the log, original proof file, and edited proof file.
+
 ## 7. Ship
 
 The [public repository](https://github.com/DeNNYHZ/ProofDesk) contains the source and project history. The [v0.1.1 release](https://github.com/DeNNYHZ/ProofDesk/releases/tag/v0.1.1) includes the runnable ZIP with the local launcher, tests, `AGENTS.md`, setup guide, and this pack. Extract it and run `npm test`, then `npm start` on Node.js 22 or newer.
+
+The v0.2.0 provenance candidate has a separate local runnable ZIP. Publishing that candidate and switching the submission links are pending.
 
 ## 8. Automate
 
@@ -77,3 +93,5 @@ The [public repository](https://github.com/DeNNYHZ/ProofDesk) contains the sourc
 The ProofDesk turn began at **2026-12-22 16:15:11 UTC**. Codex session metadata records model **`gpt-6.2-sol`** at **medium** reasoning effort. At **16:21:50 UTC**, the active turn had recorded **3,425,394 total tokens** including **3,385,994 cached input tokens**. This is a partial runtime counter for the ProofDesk turn, not a final count or a billing measure. The current record does not establish a model or effort comparison.
 
 The official-brief alignment turn began at **16:26:18 UTC** with the same logged model and effort. Its partial counter at **16:29:39 UTC** was **2,796,068 total tokens**. Codex mapped the prior labels, added a migration regression, and used Playwright to verify the export and backup compatibility.
+
+The provenance iteration began at **16:38:41 UTC** with the same logged model and effort. Its partial counter at **16:45:15 UTC** was **4,199,911 total tokens**. Codex checked the actual rollout event format, implemented an allowlisted importer and file-state transitions, then exercised the binary file picker, review revocation, reload, and report download in Playwright.

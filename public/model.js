@@ -1,3 +1,5 @@
+import { normalizeArtifact, normalizeRun } from './provenance.js';
+
 export const STAGES = [
   'Understand', 'Plan', 'Build', 'Test', 'Review', 'Document', 'Ship', 'Automate'
 ];
@@ -56,6 +58,8 @@ export function normalizeEntry(value) {
   const model = text(value.model);
   const effort = text(value.effort);
   const date = text(value.date);
+  const artifact = normalizeArtifact(value.artifact);
+  const run = normalizeRun(value.run);
 
   if (!id || !title) throw new Error('Enter a title for the claim.');
   if (!STAGES.includes(value.stage) || !KINDS.includes(value.kind)) {
@@ -63,20 +67,23 @@ export function normalizeEntry(value) {
   }
   if (!validDate(date)) throw new Error('Enter a valid calendar date.');
   if (!['draft', 'verified'].includes(value.status)) throw new Error('Choose a valid review status.');
-  if (value.status === 'verified' && !proof && !source) {
-    throw new Error('Add a proof note or link before marking this claim reviewed.');
+  if (value.status === 'verified' && !proof && !source && !artifact) {
+    throw new Error('Add a proof note, link, or pinned file before marking this claim reviewed.');
+  }
+  if (value.status === 'verified' && artifact?.state === 'changed') {
+    throw new Error('Recheck the original file or pin the replacement before reviewing.');
   }
   if (effort && !EFFORTS.includes(effort)) throw new Error('Choose a reasoning effort.');
   return {
     id, title, stage: value.stage, kind: value.kind, date, status: value.status,
-    proof, source, model, effort,
+    proof, source, model, effort, artifact, run,
     tokens: optionalInteger(value.tokens, 'Token count'),
     duration: optionalInteger(value.duration, 'Elapsed time')
   };
 }
 
 export function normalizeWorkspace(value) {
-  if (!value || ![1, 2].includes(value.version) || !Array.isArray(value.entries)) {
+  if (!value || ![1, 2, 3].includes(value.version) || !Array.isArray(value.entries)) {
     throw new Error('Select a ProofDesk JSON backup.');
   }
   const title = text(value.title);
@@ -88,7 +95,7 @@ export function normalizeWorkspace(value) {
   if (new Set(entries.map(entry => entry.id)).size !== entries.length) {
     throw new Error('The backup contains duplicate evidence entries.');
   }
-  return { version: 2, title, goal: text(value.goal), example: value.example === true, entries };
+  return { version: 3, title, goal: text(value.goal), example: value.example === true, entries };
 }
 
 export function summarize(entries) {
@@ -103,6 +110,7 @@ function markdown(text) {
 
 export function exportMarkdown(workspace) {
   const { covered, reviewed, drafts } = summarize(workspace.entries);
+  const changed = workspace.entries.filter(entry => entry.artifact?.state === 'changed').length;
   const lines = [
     '# ' + markdown(workspace.title) + ' — Evidence Pack', '',
     ...(workspace.example ? ['**Sample workspace.** Entries below are fictional demo data.', ''] : []),
@@ -110,6 +118,7 @@ export function exportMarkdown(workspace) {
     '## Review summary', '',
     '- ' + covered.length + ' of ' + STAGES.length + ' stages have reviewed evidence.',
     '- ' + reviewed + ' reviewed entries. ' + drafts + ' entries pending review.',
+    ...(changed ? ['- ' + changed + ' pinned files did not match their recorded fingerprints.'] : []),
     '- Stages without reviewed evidence: ' + (STAGES.filter(stage => !covered.includes(stage)).join(', ') || 'None') + '.',
     '', 'Review status reflects the project owner’s assessment.', ''
   ];
@@ -123,6 +132,27 @@ export function exportMarkdown(workspace) {
         entry.date + ' · ' + entry.kind + ' · **' + (entry.status === 'verified' ? 'Reviewed' : 'Pending review') + '**', '');
       if (entry.proof) lines.push(markdown(entry.proof), '');
       if (entry.source) lines.push('[Evidence link](<' + entry.source + '>)', '');
+      if (entry.artifact) {
+        const file = entry.artifact;
+        lines.push('**Proof file:** ' + markdown(file.name) + ' · ' + file.size + ' bytes',
+          'SHA-256: ' + file.sha256,
+          'File check: ' + file.state + (file.checkedAt ? ' · ' + file.checkedAt : ' · not checked again'), '');
+      }
+      if (entry.run) {
+        const run = entry.run;
+        const details = [
+          'Imported Codex telemetry',
+          run.model && 'Model: ' + markdown(run.model),
+          run.effort && 'Effort: ' + markdown(run.effort),
+          run.startedAt && 'Started: ' + run.startedAt,
+          'Run state: ' + run.state,
+          run.tokens !== null && 'Observed tokens: ' + run.tokens,
+          run.cached !== null && 'Cached input tokens: ' + run.cached,
+          run.elapsedMs !== null && 'Elapsed: ' + run.elapsedMs / 1000 + ' s'
+        ].filter(Boolean);
+        lines.push(details.join(' · '), '');
+        continue;
+      }
       const metadata = [
         entry.model && 'Model: ' + markdown(entry.model),
         entry.effort && 'Effort: ' + entry.effort,

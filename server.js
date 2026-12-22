@@ -5,7 +5,8 @@ const assets = {
   '/': ['index.html', 'text/html'],
   '/style.css': ['style.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
-  '/model.js': ['model.js', 'text/javascript']
+  '/model.js': ['model.js', 'text/javascript'],
+  '/provenance.js': ['provenance.js', 'text/javascript']
 };
 const files = new Map(Object.entries(assets).map(([route, [file, type]]) => [
   route, { type, body: readFileSync(new URL('./public/' + file, import.meta.url)) }

@@ -1,4 +1,5 @@
 import { EFFORTS, KINDS, STAGES, exportMarkdown, normalizeEntry, normalizeWorkspace, summarize } from './model.js';
+import { MAX_IMPORT_BYTES, checkArtifact, fingerprintFile, readCodexRuns, runDetails } from './provenance.js';
 
 // Keep the existing storage key so saved workspaces can migrate on their next load.
 const STORE = 'proofdesk.workspace.v1';
@@ -19,7 +20,7 @@ function sample() {
     ['Understand', 'Research', 'Record why trail reports get lost', 'Hikers describe muddy sections in group threads. Reports are hard to find on the next trip.', '2026-11-04', 'verified']
   ];
   return normalizeWorkspace({
-    version: 2, title: 'TrailNote', goal: 'A trail-condition log for hikers who want recent observations in one place.', example: true,
+    version: 3, title: 'TrailNote', goal: 'A trail-condition log for hikers who want recent observations in one place.', example: true,
     entries: examples.map(([stage, kind, title, proof, date, status], index) => ({
       id: 'demo-' + (index + 1), stage, kind, title, proof, date, status
     }))
@@ -40,6 +41,13 @@ let selectedStage = '';
 let statusFilter = 'all';
 let editingId = null;
 let replacingSample = false;
+let dialogVersion = 0;
+let artifactDraft = null;
+let runDraft = null;
+let importedRuns = [];
+let pinBusy = false;
+let importBusy = false;
+let fileCheckTarget = null;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -95,17 +103,29 @@ function renderEntry(entry) {
     link.rel = 'noopener noreferrer';
     main.append(link);
   }
-  const run = [entry.model, entry.effort && entry.effort + ' effort',
-    entry.tokens !== null && entry.tokens.toLocaleString() + ' tokens',
-    entry.duration !== null && entry.duration + ' s'].filter(Boolean);
+  const run = runDetails(entry);
+  if (entry.run) run.unshift('Imported Codex run');
   if (run.length) main.append(element('p', 'run-note', run.join(' · ')));
+  if (entry.artifact) {
+    const file = element('div', 'file-check');
+    const check = element('button', '', 'Check file');
+    check.setAttribute('aria-label', 'Check proof file for ' + entry.title);
+    check.addEventListener('click', () => {
+      fileCheckTarget = entry;
+      byId('check-file').click();
+    });
+    file.append(element('p', '', entry.artifact.name + ' · ' + fileState(entry.artifact)), check);
+    main.append(file);
+  }
 
   const review = element('div', 'entry-review');
   const verified = entry.status === 'verified';
+  const changed = entry.artifact?.state === 'changed';
   const edit = element('button', '', 'Edit');
   edit.setAttribute('aria-label', 'Edit ' + entry.title);
   edit.addEventListener('click', () => openEntry(entry));
-  review.append(element('span', 'status-tag' + (verified ? ' verified' : ''), verified ? 'Reviewed' : 'Pending'), edit);
+  review.append(element('span', 'status-tag' + (changed ? ' changed' : verified ? ' verified' : ''),
+    changed ? 'File changed' : verified ? 'Reviewed' : 'Pending'), edit);
   row.append(icon, main, review);
   return row;
 }
@@ -119,6 +139,7 @@ function render() {
   byId('covered-count').textContent = counts.covered.length + ' / ' + STAGES.length;
   byId('reviewed-count').textContent = counts.reviewed;
   byId('draft-count').textContent = counts.drafts;
+  byId('mismatch-count').textContent = workspace.entries.filter(entry => entry.artifact?.state === 'changed').length;
   byId('all-count').textContent = workspace.entries.length;
   byId('all-stages').setAttribute('aria-pressed', String(!selectedStage));
 
@@ -150,8 +171,9 @@ function render() {
   const query = byId('search').value.trim().toLowerCase();
   const visible = workspace.entries.filter(entry =>
     (!selectedStage || entry.stage === selectedStage) &&
-    (statusFilter === 'all' || entry.status === statusFilter) &&
-    [entry.title, entry.proof, entry.kind, entry.stage, entry.model].join(' ').toLowerCase().includes(query)
+    (statusFilter === 'all' || (statusFilter === 'changed' ? entry.artifact?.state === 'changed' : entry.status === statusFilter)) &&
+    [entry.title, entry.proof, entry.kind, entry.stage, entry.run?.model || entry.model, entry.artifact?.name]
+      .join(' ').toLowerCase().includes(query)
   ).sort((a, b) => b.date.localeCompare(a.date));
   byId('view-summary').textContent = visible.length + (visible.length === 1 ? ' entry' : ' entries') +
     (visible.length !== workspace.entries.length ? ' shown · ' + workspace.entries.length + ' total' : '');
@@ -164,15 +186,45 @@ function render() {
   }
 }
 
+function fileState(artifact) {
+  if (artifact.state === 'matched') return 'Matches pinned file';
+  if (artifact.state === 'changed') return 'Fingerprint mismatch';
+  return 'Pinned · not rechecked';
+}
+
+function renderProvenance() {
+  byId('artifact-summary').textContent = artifactDraft
+    ? artifactDraft.name + ' · ' + fileState(artifactDraft) + ' · SHA-256 ' + artifactDraft.sha256
+    : 'Only the filename, size, and fingerprint are saved. File contents stay on this device.';
+  byId('choose-proof-file').textContent = artifactDraft ? 'Replace pinned file' : 'Pin proof file';
+  byId('remove-artifact').hidden = !artifactDraft;
+  byId('run-summary').textContent = runDraft
+    ? runDetails({ run: runDraft }).join(' · ')
+    : 'Import model, effort, and usage counters from a turn. Prompts and replies are omitted.';
+  byId('remove-run').hidden = !runDraft;
+  byId('manual-run-fields').hidden = Boolean(runDraft);
+  for (const input of byId('manual-run-fields').querySelectorAll('input, select')) input.disabled = Boolean(runDraft);
+}
+
 function openEntry(entry) {
+  dialogVersion++;
   editingId = entry?.id || null;
   entryForm.reset();
+  pinBusy = false;
+  importBusy = false;
+  artifactDraft = entry?.artifact || null;
+  runDraft = entry?.run || null;
+  importedRuns = [];
+  byId('run-choice').replaceChildren();
+  byId('run-picker').hidden = true;
   const values = entry || { stage: selectedStage || STAGES[0], kind: 'Test', status: 'draft', date: dateToday() };
   for (const [name, value] of Object.entries(values)) {
     const input = field(entryForm, name);
     if (input) input.value = value ?? '';
   }
-  byId('run-details').open = Boolean(entry && (entry.model || entry.effort || entry.tokens !== null || entry.duration !== null));
+  byId('artifact-details').open = Boolean(artifactDraft);
+  byId('run-details').open = Boolean(runDraft || (entry && (entry.model || entry.effort || entry.tokens !== null || entry.duration !== null)));
+  renderProvenance();
   byId('entry-heading').textContent = entry ? 'Edit evidence' : 'Add evidence';
   byId('delete-entry').hidden = !entry;
   formError('entry-error', '');
@@ -204,7 +256,95 @@ byId('status-filter').addEventListener('click', event => {
 });
 byId('add-entry').addEventListener('click', () => openEntry());
 
-for (const name of ['proof', 'source']) {
+byId('choose-proof-file').addEventListener('click', () => byId('pin-file').click());
+byId('pin-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file || pinBusy) return;
+  const version = dialogVersion;
+  pinBusy = true;
+  formError('entry-error', '');
+  try {
+    const fingerprint = await fingerprintFile(file);
+    if (version !== dialogVersion || !byId('entry-dialog').open) return;
+    artifactDraft = fingerprint;
+    field(entryForm, 'status').value = 'draft';
+    renderProvenance();
+  } catch (error) {
+    if (version === dialogVersion) formError('entry-error', error.message);
+  } finally {
+    if (version === dialogVersion) pinBusy = false;
+  }
+});
+
+byId('remove-artifact').addEventListener('click', () => {
+  artifactDraft = null;
+  field(entryForm, 'status').value = 'draft';
+  renderProvenance();
+});
+
+byId('check-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  const entry = fileCheckTarget;
+  fileCheckTarget = null;
+  event.target.value = '';
+  if (!file || !entry) return;
+  try {
+    const candidate = await fingerprintFile(file);
+    if (!workspace.entries.includes(entry)) throw new Error('The entry changed during the file check. Try again.');
+    const checked = checkArtifact(entry, candidate);
+    saveWorkspace({ ...workspace, entries: workspace.entries.map(item => item === entry ? checked : item) });
+    render();
+    showFeedback(checked.artifact.state === 'matched'
+      ? 'The selected file matches the pinned fingerprint.'
+      : 'The selected file differs from the pinned fingerprint. The claim is pending review.');
+  } catch (error) {
+    showFeedback(error.message);
+  }
+});
+
+function setRun(run) {
+  runDraft = run;
+  field(entryForm, 'status').value = 'draft';
+  renderProvenance();
+}
+
+byId('choose-run-file').addEventListener('click', () => byId('run-file').click());
+byId('run-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file || importBusy) return;
+  const version = dialogVersion;
+  importBusy = true;
+  formError('entry-error', '');
+  try {
+    if (file.size > MAX_IMPORT_BYTES) throw new Error('Choose a Codex log under 25 MiB.');
+    const runs = readCodexRuns(await file.text());
+    if (version !== dialogVersion || !byId('entry-dialog').open) return;
+    if (!runs.length) throw new Error('No supported Codex turn telemetry was found in this log.');
+    importedRuns = runs;
+    const choice = byId('run-choice');
+    choice.replaceChildren(new Option('Select a turn…', ''), ...runs.map((run, index) =>
+      new Option([run.startedAt || 'Date unrecorded', ...runDetails({ run })].join(' · '), String(index))
+    ));
+    byId('run-picker').hidden = runs.length < 2;
+    if (runs.length === 1) setRun(runs[0]);
+  } catch (error) {
+    if (version === dialogVersion) formError('entry-error', error.message);
+  } finally {
+    if (version === dialogVersion) importBusy = false;
+  }
+});
+
+byId('run-choice').addEventListener('change', event => {
+  if (event.target.value !== '') setRun(importedRuns[Number(event.target.value)]);
+});
+byId('remove-run').addEventListener('click', () => {
+  byId('run-choice').value = '';
+  setRun(null);
+});
+
+for (const name of ['proof', 'source', 'model', 'effort', 'tokens', 'duration', 'stage']) {
   field(entryForm, name).addEventListener('input', () => {
     if (editingId) field(entryForm, 'status').value = 'draft';
   });
@@ -213,7 +353,10 @@ for (const name of ['proof', 'source']) {
 entryForm.addEventListener('submit', event => {
   event.preventDefault();
   try {
-    const entry = normalizeEntry({ ...Object.fromEntries(new FormData(entryForm)), id: editingId || crypto.randomUUID() });
+    if (pinBusy || importBusy) throw new Error('Wait for the selected file to finish processing.');
+    const entry = normalizeEntry({
+      ...Object.fromEntries(new FormData(entryForm)), id: editingId || crypto.randomUUID(), artifact: artifactDraft, run: runDraft
+    });
     const entries = editingId ? workspace.entries.map(item => item.id === editingId ? entry : item) : [entry, ...workspace.entries];
     saveWorkspace({ ...workspace, entries });
     byId('entry-dialog').close();
