@@ -3,7 +3,7 @@ import test from 'node:test';
 import { STAGES, exportMarkdown, normalizeEntry, normalizeWorkspace, summarize } from '../public/model.js';
 
 const base = {
-  id: 'sample', title: 'Run baseline checks', stage: 'Verify', kind: 'Test',
+  id: 'sample', title: 'Run baseline checks', stage: 'Test', kind: 'Test',
   date: '2024-02-29', status: 'draft'
 };
 
@@ -18,7 +18,7 @@ test('a claim without proof can stay pending but cannot be reviewed', () => {
 test('two reviewed claims in the same stage cover it once', () => {
   const a = normalizeEntry({ ...base, status: 'verified', proof: 'Six tests passed' });
   const b = normalizeEntry({ ...base, id: 'b', status: 'verified', source: 'https://example.org/results' });
-  assert.deepEqual(summarize([a, b]), { reviewed: 2, drafts: 0, covered: ['Verify'] });
+  assert.deepEqual(summarize([a, b]), { reviewed: 2, drafts: 0, covered: ['Test'] });
   assert.deepEqual(summarize([{ ...a, status: 'draft' }]).covered, []);
 });
 
@@ -42,18 +42,33 @@ test('calendar and optional run fields preserve valid zero and reject invalid va
 });
 
 test('backups round-trip a workspace and reject invalid or duplicate records', () => {
-  const workspace = normalizeWorkspace({ version: 1, title: 'Test project', entries: [base] });
+  const workspace = normalizeWorkspace({ version: 2, title: 'Test project', entries: [base] });
   assert.deepEqual(normalizeWorkspace(JSON.parse(JSON.stringify(workspace))), workspace);
   assert.throws(() => normalizeWorkspace({ ...workspace, version: 3 }), /ProofDesk JSON/);
   assert.throws(() => normalizeWorkspace({ ...workspace, entries: [base, base] }), /duplicate/);
   assert.throws(() => normalizeWorkspace({ ...workspace, entries: [{ ...base, stage: 'Other' }] }), /lifecycle stage/);
 });
 
+test('old workspaces migrate without dropping proof or combining records', () => {
+  const entries = ['Explore', 'Define', 'Design', 'Verify', 'Deliver'].map((stage, id) => ({
+    ...base, id: String(id), stage, status: 'verified', proof: 'Result ' + id, tokens: id
+  }));
+  const migrated = normalizeWorkspace({ version: 1, title: 'Earlier backup', entries });
+  assert.equal(migrated.version, 2);
+  assert.deepEqual(migrated.entries.map(entry => entry.stage), ['Understand', 'Plan', 'Plan', 'Test', 'Ship']);
+  assert.deepEqual(migrated.entries.map(({ stage, ...entry }) => entry),
+    entries.map(({ stage, ...entry }) => ({ ...entry, source: '', model: '', effort: '', duration: null })));
+  assert.deepEqual(summarize(migrated.entries).covered, ['Understand', 'Plan', 'Test', 'Ship']);
+  assert.deepEqual(normalizeWorkspace(migrated), migrated);
+  assert.throws(() => normalizeWorkspace({ ...migrated, entries }), /lifecycle stage/);
+});
+
 test('Markdown includes every stage, pending statuses, and recorded model usage', () => {
   const entry = { ...base, model: 'test-model', tokens: 0, duration: 4, proof: 'Pending log' };
-  const workspace = normalizeWorkspace({ version: 1, title: 'Test project', entries: [entry] });
+  const workspace = normalizeWorkspace({ version: 2, title: 'Test project', entries: [entry] });
   const report = exportMarkdown(workspace);
-  for (const stage of STAGES) assert.match(report, new RegExp('^## ' + stage + '$', 'm'));
+  assert.deepEqual(STAGES, ['Understand', 'Plan', 'Build', 'Test', 'Review', 'Document', 'Ship', 'Automate']);
+  assert.deepEqual([...report.matchAll(/^## (.+)$/gm)].map(match => match[1]), ['Review summary', ...STAGES]);
   assert.match(report, /0 of 8 stages have reviewed evidence/);
   assert.match(report, /Pending review/);
   assert.match(report, /Model: test-model · Tokens: 0 · Elapsed: 4 s/);

@@ -5,4 +5,4 @@
 - Treat model, reasoning effort, token count, and elapsed time as optional recorded data. Omit missing values from exports. Retain a recorded zero.
 - Persist the workspace on the user's device. Require explicit confirmation before a restore replaces the current workspace.
 - Keep the app dependency-free unless a verified requirement needs a dependency. Run `npm test` and exercise the actual browser workflow before claiming a change works.
-- Keep `docs/CODEX-EVIDENCE.md` current with observed results. Distinguish the working stage names from official challenge guidance.
+- Keep `docs/CODEX-EVIDENCE.md` current with observed results under the official stages Understand, Plan, Build, Test, Review, Document, Ship, and Automate.

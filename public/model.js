@@ -1,8 +1,16 @@
 export const STAGES = [
-  'Understand', 'Explore', 'Define', 'Design', 'Build', 'Verify', 'Deliver', 'Automate'
+  'Understand', 'Plan', 'Build', 'Test', 'Review', 'Document', 'Ship', 'Automate'
 ];
 export const KINDS = ['Research', 'Decision', 'Design', 'Code', 'Test', 'Release', 'Run note'];
 export const EFFORTS = ['Low', 'Medium', 'High', 'Extra high'];
+
+const PREVIOUS_STAGES = new Map([
+  ['Explore', 'Understand'],
+  ['Define', 'Plan'],
+  ['Design', 'Plan'],
+  ['Verify', 'Test'],
+  ['Deliver', 'Ship']
+]);
 
 function text(value) {
   if (value === undefined || value === null) return '';
@@ -68,16 +76,19 @@ export function normalizeEntry(value) {
 }
 
 export function normalizeWorkspace(value) {
-  if (!value || value.version !== 1 || !Array.isArray(value.entries)) {
+  if (!value || ![1, 2].includes(value.version) || !Array.isArray(value.entries)) {
     throw new Error('Select a ProofDesk JSON backup.');
   }
   const title = text(value.title);
   if (!title) throw new Error('Enter a project title.');
-  const entries = value.entries.map(normalizeEntry);
+  const entries = value.entries.map(entry => {
+    const stage = value.version === 1 ? PREVIOUS_STAGES.get(entry?.stage) : undefined;
+    return normalizeEntry(stage ? { ...entry, stage } : entry);
+  });
   if (new Set(entries.map(entry => entry.id)).size !== entries.length) {
     throw new Error('The backup contains duplicate evidence entries.');
   }
-  return { version: 1, title, goal: text(value.goal), example: value.example === true, entries };
+  return { version: 2, title, goal: text(value.goal), example: value.example === true, entries };
 }
 
 export function summarize(entries) {

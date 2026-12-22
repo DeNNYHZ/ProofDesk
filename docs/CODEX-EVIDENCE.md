@@ -3,48 +3,64 @@
 | Field | Record |
 |---|---|
 | Project title | ProofDesk — Evidence Workspace for Solo Builds |
-| Project scope | A standalone app built from scratch for the 1-Month Build Challenge |
+| Project scope | A new, standalone app built individually with Codex for the 1-Month Build Challenge |
 | Repository and release | Separate local workspace and runnable source ZIP. GitHub publication and judge submission are pending. |
 | Sample screen | [TrailNote demo](proofdesk-demo.png) |
 
+The stage names follow the official challenge brief supplied in the conversation.
+
 ## 1. Understand
 
-On 22 December 2026 the user asked to choose and build a standalone challenge project. In the previous project they had to reconstruct what they had done, find supporting files, and recover model and usage details. That experience is the problem statement. ProofDesk captures evidence during a build so the author can see gaps before assembling a submission.
+On 22 December 2026, the user asked to choose and build a standalone challenge project. In the previous project they had to reconstruct what they had done, find supporting files, and recover model and usage details. ProofDesk captures evidence during a build so the author can see gaps before assembling a submission. Independent user interviews and measured time savings are pending.
 
-## 2. Explore
+## 2. Plan
 
-Codex presented three project options: an evidence workspace, a handoff workspace, and a deadline tracker. The user selected **ProofDesk — collect and verify project evidence**. Research so far comes from this observed workflow. Independent user interviews and time savings measurements are pending.
+Codex presented an evidence workspace, a handoff workspace, and a deadline tracker. The user selected **ProofDesk — collect and verify project evidence**. The initial scope was one local workspace with review states, search and filters, optional Codex telemetry, Markdown export, and JSON backup and restore.
 
-## 3. Define
+A throwaway browser prototype exercised three transitions. A claim cannot be reviewed without proof, adding proof alone does not mark it reviewed, and withdrawing review removes stage coverage.
 
-The first build covers a single local project. A user can record evidence against any of eight stages, distinguish a pending claim from one they have reviewed, filter the list, record optional Codex telemetry, and export Markdown or a restorable JSON backup. Sample data must be clearly labeled. A stage counts as covered only after a human review of at least one entry with proof.
+## 3. Build
 
-## 4. Design
+ProofDesk uses dependency-free client JavaScript and a loopback Node.js launcher. The [evidence model](../public/model.js) validates entries and backups and formats Markdown. The [browser app](../public/app.js) handles the workspace, storage, review flow, and exports. TrailNote is fictional demo data. It does not contribute evidence to the ProofDesk entry.
 
-A throwaway browser prototype tested three boundaries: proof is required to review a claim, attaching proof alone does not mark it reviewed, and withdrawing review removes coverage. The browser walkthrough exercised all three transitions. The production model applies the same rule and resets prior review when proof changes. Optional telemetry preserves a recorded zero and leaves missing values blank.
+When the official stages arrived, the app moved from provisional labels to the specified sequence. The workspace and JSON backup reader migrate earlier labels while preserving entry IDs, review state, proof, and run metadata.
 
-The eight labels in this pack and the app are working lifecycle names. Understand and Automate came from the challenge brief. The six middle names remain provisional until the organizers' list is available.
-
-## 5. Build
-
-ProofDesk uses dependency-free client JavaScript and a loopback Node.js launcher. A shared [evidence model](../public/model.js) validates entries and backups and formats Markdown. The [browser app](../public/app.js) handles the workspace, storage, review flow, and exports. TrailNote is a fictional sample with four stages covered and two entries pending review. The sample does not contribute to this project's own evidence.
-
-## 6. Verify
+## 4. Test
 
 | Check | Observed result |
 |---|---|
-| `npm test` | Six tests passed for review gating, stage deduplication, URL checks, dates and optional run fields, backup validation, and Markdown export. |
+| Original `npm test` run | Six tests passed for review gating, stage deduplication, URL checks, dates and optional run fields, backup validation, and Markdown export. |
 | Desktop and 390px browser walkthrough | Verified adding evidence, rejecting a review without proof, re-review after proof edits, search and status filters, persistence after reload, Markdown download, valid and invalid JSON restores, and replacing the sample with a new project. |
-| Export check correction | The first browser assertion expected a literal period in Markdown where the exporter escaped it. The assertion was corrected to verify the claim text and stage without depending on the escape syntax. The full walkthrough then passed. |
-| Scope check | ShopLedger is retained separately as workshop evidence. Its code, history, and existing evidence files are not part of this project. |
+| Alignment release `npm test` | Seven tests passed. The regression suite exercises both workspace versions, the official Markdown order, and coverage when two earlier stages map to Plan. |
+| Browser check of stage alignment | Verified the official order in the interface and exported Markdown. A stored earlier workspace and an uploaded version 1 backup both opened with their original review status, proof, and run details. No horizontal overflow at 390 pixels. |
 
-## 7. Deliver
+## 5. Review
 
-Start the app with `npm start` on Node.js 22 or newer. The [README](../README.md) includes a judge walkthrough. The runnable source archive includes the app, the tests, the workflow contract, and this evidence file. Local startup is the delivery milestone for this increment. Public hosting and contest submission are pending.
+The first browser export assertion expected a literal period where Markdown escaped it. The corrected assertion verifies the claim text and stage without depending on escape syntax. The workflow then passed. Review of the label migration found that two earlier labels map to Plan. Both records are retained and the stage only contributes once to coverage. Review and Document require their own evidence.
+
+The source and sample are separate from ShopLedger. The sample consists of fictional trail observations. ProofDesk's evidence records the actual work from this repository.
+
+## 6. Document
+
+The [README](../README.md) documents local startup, a judge walkthrough, and backup compatibility. [AGENTS.md](../AGENTS.md) records the review rule and working conventions. This pack records the actual stages, verified outcomes, and model evidence.
+
+## 7. Ship
+
+The runnable source archive contains the source, local launcher, tests, `AGENTS.md`, setup guide, and this pack. Start it with `npm start` on Node.js 22 or newer. Local delivery is complete for the release increment. A public repository URL and contest submission are still pending.
 
 ## 8. Automate
 
 `npm test` runs the model regression suite without installing dependencies. ProofDesk exports the current workspace as a structured Markdown pack and offers a machine-readable JSON backup. The Playwright browser walkthrough was run through Codex during development. It is not part of the npm suite.
+
+## Submission readiness
+
+| Official requirement | Status |
+|---|---|
+| New individual project | Standalone source, fictional sample data, and independent local Git history. |
+| Public GitHub repository with source, history, `AGENTS.md`, and tests | Local contents are ready. Public publication is pending. |
+| Codex Evidence Pack | This file tracks the eight official stages and the observed tools and model settings. |
+| Live URL or runnable release with setup instructions | Runnable release and README are prepared for local demo. A public download link is pending. |
+| Start and submit within one month of the workshop | Start recorded on 22 December 2026. The workshop date and submission deadline still need confirmation. |
 
 ## Codex capability and model record
 
@@ -57,3 +73,5 @@ Start the app with `npm start` on Node.js 22 or newer. The [README](../README.md
 | Local packaging | Created a clean handoff with an executable entry point and test command. |
 
 The ProofDesk turn began at **2026-12-22 16:15:11 UTC**. Codex session metadata records model **`gpt-6.2-sol`** at **medium** reasoning effort. At **16:21:50 UTC**, the active turn had recorded **3,425,394 total tokens** including **3,385,994 cached input tokens**. This is a partial runtime counter for the ProofDesk turn, not a final count or a billing measure. The current record does not establish a model or effort comparison.
+
+The official-brief alignment turn began at **16:26:18 UTC** with the same logged model and effort. Its partial counter at **16:29:39 UTC** was **2,796,068 total tokens**. Codex mapped the prior labels, added a migration regression, and used Playwright to verify the export and backup compatibility.

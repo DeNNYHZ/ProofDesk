@@ -1,5 +1,6 @@
 import { EFFORTS, KINDS, STAGES, exportMarkdown, normalizeEntry, normalizeWorkspace, summarize } from './model.js';
 
+// Keep the existing storage key so saved workspaces can migrate on their next load.
 const STORE = 'proofdesk.workspace.v1';
 const byId = id => document.getElementById(id);
 const entryForm = byId('entry-form');
@@ -10,15 +11,15 @@ const symbols = { Research: '◇', Decision: '→', Design: '□', Code: '〈〉
 
 function sample() {
   const examples = [
-    ['Deliver', 'Release', 'Prepare the first demo archive', 'The setup guide is written. A clean extraction still needs checking.', '2026-11-09', 'draft'],
-    ['Verify', 'Test', 'Reload preserves a trail report', 'Browser check: create a report, reload, and confirm the condition and date remain visible.', '2026-11-08', 'verified'],
+    ['Ship', 'Release', 'Prepare the first demo archive', 'The setup guide is written. A clean extraction still needs checking.', '2026-11-09', 'draft'],
+    ['Test', 'Test', 'Reload preserves a trail report', 'Browser check: create a report, reload, and confirm the condition and date remain visible.', '2026-11-08', 'verified'],
     ['Build', 'Code', 'Save a trail report offline', 'The sample implementation stores condition, location, and time in the browser.', '2026-11-07', 'verified'],
-    ['Design', 'Design', 'Sketch the mobile trail log', 'Compare the sketch against the implemented mobile layout before review.', '2026-11-06', 'draft'],
-    ['Define', 'Decision', 'Agree what a trail report needs', 'A report needs a place, a trail condition, and the observation date.', '2026-11-05', 'verified'],
+    ['Review', 'Design', 'Review the mobile trail log', 'Compare the sketch against the implemented mobile layout before review.', '2026-11-06', 'draft'],
+    ['Plan', 'Decision', 'Agree what a trail report needs', 'A report needs a place, a trail condition, and the observation date.', '2026-11-05', 'verified'],
     ['Understand', 'Research', 'Record why trail reports get lost', 'Hikers describe muddy sections in group threads. Reports are hard to find on the next trip.', '2026-11-04', 'verified']
   ];
   return normalizeWorkspace({
-    version: 1, title: 'TrailNote', goal: 'A trail-condition log for hikers who want recent observations in one place.', example: true,
+    version: 2, title: 'TrailNote', goal: 'A trail-condition log for hikers who want recent observations in one place.', example: true,
     entries: examples.map(([stage, kind, title, proof, date, status], index) => ({
       id: 'demo-' + (index + 1), stage, kind, title, proof, date, status
     }))
