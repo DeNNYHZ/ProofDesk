@@ -1,5 +1,6 @@
 import { EFFORTS, KINDS, STAGES, exportMarkdown, normalizeEntry, normalizeWorkspace, summarize } from './model.js';
 import { MAX_IMPORT_BYTES, checkArtifact, fingerprintFile, readCodexRuns, runDetails } from './provenance.js';
+import { applyFileAudit, auditOverview, compareFiles, createManifest } from './audit.js';
 
 // Keep the existing storage key so saved workspaces can migrate on their next load.
 const STORE = 'proofdesk.workspace.v1';
@@ -48,6 +49,7 @@ let importedRuns = [];
 let pinBusy = false;
 let importBusy = false;
 let fileCheckTarget = null;
+let auditVersion = 0;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -243,6 +245,98 @@ function download(filename, type, data) {
 }
 
 const filename = suffix => (workspace.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'proofdesk') + suffix;
+
+function renderAuditOverview() {
+  const details = auditOverview(workspace.entries);
+  const overview = byId('audit-overview');
+  overview.replaceChildren();
+  for (const [label, value] of [
+    ['Stages without reviewed evidence', details.uncovered.join(', ') || 'None'],
+    ['Claims pending review', details.drafts],
+    ['Pinned files', details.pinned],
+    ['Pinned files awaiting a check', details.unchecked],
+    ['Recorded mismatches', details.changed]
+  ]) {
+    const row = element('div');
+    row.append(element('dt', '', label), element('dd', '', value));
+    overview.append(row);
+  }
+  byId('choose-audit-files').disabled = !details.pinned;
+  byId('download-manifest').disabled = !details.pinned;
+}
+
+function auditMessage(message) {
+  const status = byId('audit-feedback');
+  status.textContent = message;
+  status.hidden = !message;
+}
+
+byId('open-audit').addEventListener('click', () => {
+  auditVersion++;
+  renderAuditOverview();
+  auditMessage('');
+  byId('audit-results').replaceChildren();
+  byId('audit-results').hidden = true;
+  byId('audit-dialog').showModal();
+});
+
+byId('choose-audit-files').addEventListener('click', () => byId('audit-files').click());
+byId('download-manifest').addEventListener('click', () => {
+  const manifest = createManifest(workspace);
+  download(filename('-artifact-manifest.json'), 'application/json', JSON.stringify(manifest, null, 2));
+  auditMessage('Manifest downloaded. The verifier can use it without your workspace backup.');
+});
+
+byId('audit-files').addEventListener('change', async event => {
+  const selected = Array.from(event.target.files);
+  event.target.value = '';
+  if (!selected.length) return;
+  const version = auditVersion;
+  const snapshot = workspace;
+  const resultsList = byId('audit-results');
+  try {
+    const manifest = createManifest(snapshot);
+    const names = new Set(manifest.files.map(file => file.name));
+    const relevant = selected.filter(file => names.has(file.name));
+    resultsList.replaceChildren();
+    resultsList.hidden = true;
+    byId('choose-audit-files').disabled = true;
+    if (relevant.length > 100 || relevant.reduce((bytes, file) => bytes + file.size, 0) > 4 * MAX_IMPORT_BYTES) {
+      throw new Error('Check up to 100 matching files or 100 MiB at a time.');
+    }
+    auditMessage('Checking selected files…');
+    const candidates = [];
+    for (const file of relevant) candidates.push(await fingerprintFile(file));
+    if (auditVersion !== version || !byId('audit-dialog').open) return;
+    if (workspace !== snapshot) throw new Error('The workspace changed during the audit. Run the check again.');
+    const results = compareFiles(manifest, candidates);
+    if (candidates.length) saveWorkspace(applyFileAudit(snapshot, results));
+    render();
+    renderAuditOverview();
+    const labels = { matched: 'Matched', changed: 'File changed', missing: 'Not selected', ambiguous: 'Duplicate name' };
+    for (const { file, state } of results) {
+      const item = element('li');
+      const description = element('div');
+      description.append(element('strong', '', file.name), element('span', '', file.stage + ' · ' + file.title));
+      item.append(description, element('span', 'status-tag ' +
+        (state === 'matched' ? 'verified' : state === 'changed' ? 'changed' : ''), labels[state]));
+      resultsList.append(item);
+    }
+    resultsList.hidden = false;
+    const changed = results.filter(result => result.state === 'changed').length;
+    const ignored = selected.length - relevant.length;
+    auditMessage([
+      changed + (changed === 1 ? ' mismatch.' : ' mismatches.'),
+      changed && 'Mismatched claims are pending review.',
+      ignored && ignored + (ignored === 1 ? ' unrelated file ignored.' : ' unrelated files ignored.')
+    ].filter(Boolean).join(' '));
+  } catch (error) {
+    if (auditVersion === version) auditMessage(error.message);
+  } finally {
+    if (auditVersion === version) renderAuditOverview();
+  }
+});
+
 for (const [name, items] of [['stage', STAGES], ['kind', KINDS], ['effort', EFFORTS]]) {
   for (const item of items) field(entryForm, name).append(new Option(item, item));
 }

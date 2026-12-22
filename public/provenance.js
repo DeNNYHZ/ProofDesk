@@ -125,7 +125,7 @@ export async function fingerprintFile(file) {
 
 export function checkArtifact(entry, candidate, date = new Date().toISOString()) {
   if (!entry.artifact) throw new Error('Pin a file before checking it.');
-  const matched = entry.artifact.sha256 === candidate.sha256;
+  const matched = entry.artifact.sha256 === candidate.sha256 && entry.artifact.size === candidate.size;
   return {
     ...entry,
     status: matched ? entry.status : 'draft',

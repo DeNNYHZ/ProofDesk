@@ -77,6 +77,7 @@ a { color: var(--accent); }
 .button.secondary { background: #fff; border-color: #d9d1e6; }
 .button.secondary:hover { background: #f4f0fa; }
 .button.danger { margin-right: auto; background: #fff0ef; color: #9a2427; }
+.button:disabled { cursor: default; opacity: .5; }
 .menu { position: relative; }
 .menu summary { list-style: none; }
 .menu summary::-webkit-details-marker { display: none; }
@@ -153,6 +154,17 @@ textarea { resize: vertical; }
 dialog { width: min(540px, calc(100% - 24px)); max-height: calc(100vh - 24px); border: 1px solid var(--line); padding: 22px; border-radius: 14px; color: var(--ink); }
 dialog::backdrop { background: #1c132b88; }
 dialog h2 { margin-bottom: 13px; }
+.audit-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.audit-overview div { padding: 8px 11px; border-radius: 8px; background: #f4eefb; }
+.audit-overview div:first-child { grid-column: 1 / -1; }
+.audit-overview dt, .audit-hint, #audit-feedback { color: var(--muted); font-size: 13px; }
+.audit-overview dd { margin: 2px 0 0; font-weight: 650; }
+.audit-hint, #audit-feedback { margin: 0 0 12px; }
+#audit-feedback { padding: 8px; background: #f4eefb; border-radius: 8px; }
+.audit-results { list-style: none; padding: 0; margin: 0 0 12px; max-height: 275px; overflow-y: auto; }
+.audit-results li { display: flex; align-items: start; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 8px 0; }
+.audit-results div { min-width: 0; overflow-wrap: anywhere; }
+.audit-results div span { display: block; color: var(--muted); font-size: 12px; }
 dialog label { display: grid; gap: 4px; margin-bottom: 10px; font-size: 13px; font-weight: 650; }
 dialog label :is(input, select, textarea) { font-weight: 400; }
 dialog details { margin: 8px 0 15px; }
