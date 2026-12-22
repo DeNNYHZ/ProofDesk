@@ -4,7 +4,7 @@ ProofDesk is a standalone evidence workspace for solo builders. Record what chan
 
 ## Run locally
 
-Run these commands from the project folder or from an extracted runnable ZIP. Use Node.js 22 or newer. No package installation is needed. The [public v0.1.1 release](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.1.1/ProofDesk-0.1.1.zip) covers the original evidence workflow. The v0.2.0 release candidate adds the provenance workflow below.
+Download and extract [ProofDesk 0.2.0](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.2.0/ProofDesk-0.2.0.zip), then run these commands from the extracted project folder with Node.js 22 or newer. No package installation is needed.
 
 ```sh
 npm test

@@ -5,8 +5,7 @@
 | Project title | ProofDesk — Evidence Workspace for Solo Builds |
 | Project scope | A new, standalone app built individually with Codex for the 1-Month Build Challenge |
 | Public repository | [DeNNYHZ/ProofDesk](https://github.com/DeNNYHZ/ProofDesk) |
-| Runnable release | [ProofDesk-0.1.1.zip](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.1.1/ProofDesk-0.1.1.zip) |
-| Advanced release candidate | ProofDesk 0.2.0 is prepared locally. The public link above is the published baseline. |
+| Runnable release | [ProofDesk-0.2.0.zip](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.2.0/ProofDesk-0.2.0.zip) |
 | Submission status | Draft. No contest entry has been sent. |
 | Sample screen | [TrailNote demo](proofdesk-demo.png) |
 
@@ -62,9 +61,7 @@ The README now includes a reproducible provenance walkthrough and fictional exam
 
 ## 7. Ship
 
-The [public repository](https://github.com/DeNNYHZ/ProofDesk) contains the source and project history. The [v0.1.1 release](https://github.com/DeNNYHZ/ProofDesk/releases/tag/v0.1.1) includes the runnable ZIP with the local launcher, tests, `AGENTS.md`, setup guide, and this pack. Extract it and run `npm test`, then `npm start` on Node.js 22 or newer.
-
-The v0.2.0 provenance candidate has a separate local runnable ZIP. Publishing that candidate and switching the submission links are pending.
+The [public repository](https://github.com/DeNNYHZ/ProofDesk) contains the source and project history. The [v0.2.0 release](https://github.com/DeNNYHZ/ProofDesk/releases/tag/v0.2.0) includes the runnable ZIP with the local launcher, tests, `AGENTS.md`, setup guide, fictional provenance demo files, and this pack. Extract it and run `npm test`, then `npm start` on Node.js 22 or newer.
 
 ## 8. Automate
 
@@ -77,7 +74,7 @@ The v0.2.0 provenance candidate has a separate local runnable ZIP. Publishing th
 | New individual project | Standalone source, fictional sample data, and independent local Git history. |
 | Public GitHub repository with source, history, `AGENTS.md`, and tests | [DeNNYHZ/ProofDesk](https://github.com/DeNNYHZ/ProofDesk) |
 | Codex Evidence Pack | This file tracks the eight official stages and the observed tools and model settings. |
-| Live URL or runnable release with setup instructions | [ProofDesk-0.1.1.zip](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.1.1/ProofDesk-0.1.1.zip) with the included README. |
+| Live URL or runnable release with setup instructions | [ProofDesk-0.2.0.zip](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.2.0/ProofDesk-0.2.0.zip) with the included README. |
 | Start and submit within one month of the workshop | Start recorded on 22 December 2026. The workshop date and submission deadline still need confirmation. |
 
 ## Codex capability and model record
