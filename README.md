@@ -4,7 +4,7 @@ ProofDesk is a standalone evidence workspace for solo builders. Record what chan
 
 ## Run locally
 
-Download and extract [ProofDesk 0.2.0](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.2.0/ProofDesk-0.2.0.zip), then run these commands from the extracted project folder with Node.js 22 or newer. No package installation is needed.
+Use a local checkout or extract a runnable ZIP, then run these commands from the project folder with Node.js 22 or newer. No package installation is needed. [ProofDesk 0.2.0](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.2.0/ProofDesk-0.2.0.zip) is the published release. The local 0.3.0 build adds Release audit and the independent manifest verifier.
 
 ```sh
 npm test
@@ -34,5 +34,18 @@ Version 0.1.1 accepts earlier backups and workspaces. Explore moves to Understan
 The importer reads Codex rollout JSONL with turn context and token-counter events. It keeps the selected turn's model, effort, timestamp, elapsed time, status, and available usage figures. Prompt and reply content are excluded. Usage figures reflect observed samples, and missing counters stay blank. The app saves proof-file metadata and fingerprints while leaving the file contents on disk. Files and logs are processed in the browser with a 25 MiB limit per input. A fingerprint match checks whether the selected bytes match the pinned copy. A human still needs to assess what the file proves.
 
 Version 0.2.0 also reads version 1 and 2 JSON backups. Older entries keep their existing proof and manual run details. Restored or edited workspaces save in version 3 format.
+
+## Demo Release audit in v0.3.0
+
+1. Pin [the original result file](examples/trailnote-result.txt) to a claim. Open **Release audit** to see uncovered stages, pending claims, and pinned files that still need a check.
+2. Choose **Check files** and select your proof files. ProofDesk matches filenames exactly and updates checks for unambiguous selections. Changed files return to pending review. Unselected files and conflicting duplicate filenames keep their existing state.
+3. Choose **Download manifest**. Share that JSON and the proof files you choose. The manifest lists the claims, expected filenames, file sizes, and SHA-256 fingerprints. It excludes file contents, proof notes, run telemetry, and the workspace backup.
+4. Run the verifier from ProofDesk's project directory. For the demo result, put the downloaded manifest in that directory and use the bundled examples folder:
+
+```sh
+npm run verify -- trailnote-artifact-manifest.json examples
+```
+
+The verifier reads matching regular files directly inside the supplied directory and returns JSON. Exit code **0** means every file matched, **1** means at least one file was missing or changed, and **2** means the check could not run. A file match verifies bytes against the recorded baseline. Claim review remains a human decision.
 
 The [ProofDesk Codex Evidence Pack](docs/CODEX-EVIDENCE.md) records the actual work on this project. The app's sample is separate from that evidence.
