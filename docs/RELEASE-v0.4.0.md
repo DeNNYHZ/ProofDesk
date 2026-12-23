@@ -19,3 +19,7 @@ npm start
 ```
 
 Open [ProofDesk](http://127.0.0.1:3000/). Save a snapshot via **Backup → Download JSON**, change a claim, and load the snapshot under **Release audit → Compare with an earlier backup**.
+
+## Evidence Pack
+
+The [v0.4.0 Evidence Pack addendum](https://github.com/DeNNYHZ/ProofDesk/blob/main/docs/CODEX-EVIDENCE-v0.4.0.md) covers Backup Comparison, PR #1, test and browser verification, and the release artifacts.
