@@ -95,6 +95,21 @@
       <p class="audit-hint">Select the pinned files you want to check. A mismatch returns the claim to pending review. Files left out of the selection keep their existing state.</p>
       <p id="audit-feedback" role="status" hidden></p>
       <ul id="audit-results" class="audit-results" hidden></ul>
+      <details id="comparison-panel">
+        <summary>Compare with an earlier backup</summary>
+        <p class="audit-hint">See what changed since a saved backup. Your current workspace stays open.</p>
+        <div class="provenance-actions">
+          <button id="choose-comparison-file" type="button" class="button secondary">Choose backup to compare</button>
+          <button id="download-comparison" type="button" class="button secondary" hidden>Download change report</button>
+        </div>
+        <input id="comparison-file" type="file" accept=".json,application/json" hidden>
+        <p id="comparison-feedback" role="status" hidden></p>
+        <div id="comparison-results" hidden>
+          <p id="comparison-projects"></p>
+          <dl id="comparison-overview" class="audit-overview"></dl>
+          <ul id="comparison-items" class="audit-results"></ul>
+        </div>
+      </details>
       <div class="dialog-actions">
         <button id="download-manifest" type="button" class="button secondary">Download manifest</button>
         <button type="button" class="button secondary" data-close="audit-dialog">Done</button>
