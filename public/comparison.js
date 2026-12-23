@@ -23,9 +23,14 @@ function changedFields(before, after) {
   return fields;
 }
 
+function changeRecord(type, { title, stage, date }, reference, fields = []) {
+  return { type, title, stage, date, reference, fields };
+}
+
 export function compareWorkspaces(baseline, current) {
-  const before = new Map(baseline.entries.map(entry => [entry.id, entry]));
-  const after = new Map(current.entries.map(entry => [entry.id, entry]));
+  const before = new Map(baseline.entries.map((entry, index) =>
+    [entry.id, { entry, reference: 'B' + (index + 1) }]));
+  const after = new Set(current.entries.map(entry => entry.id));
   const counts = { added: 0, changed: 0, removed: 0, unchanged: 0 };
   const changes = [];
 
@@ -33,21 +38,21 @@ export function compareWorkspaces(baseline, current) {
     const old = before.get(entry.id);
     if (!old) {
       counts.added++;
-      changes.push({ type: 'added', title: entry.title, stage: entry.stage, fields: [] });
+      changes.push(changeRecord('added', entry, 'N' + counts.added));
       continue;
     }
-    const fields = changedFields(old, entry);
+    const fields = changedFields(old.entry, entry);
     if (!fields.length) {
       counts.unchanged++;
       continue;
     }
     counts.changed++;
-    changes.push({ type: 'changed', title: entry.title, stage: entry.stage, fields });
+    changes.push(changeRecord('changed', entry, old.reference, fields));
   }
-  for (const entry of baseline.entries) {
+  for (const { entry, reference } of before.values()) {
     if (after.has(entry.id)) continue;
     counts.removed++;
-    changes.push({ type: 'removed', title: entry.title, stage: entry.stage, fields: [] });
+    changes.push(changeRecord('removed', entry, reference));
   }
 
   const beforeCovered = summarize(baseline.entries).covered;

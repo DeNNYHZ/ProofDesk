@@ -30,10 +30,12 @@ test('compares claims by ID and reports only changes to reviewed stage coverage'
   assert.deepEqual(report.gainedStages, ['Automate']);
   assert.deepEqual(report.lostStages, ['Build', 'Test']);
   assert.deepEqual(report.changes, [
-    { type: 'changed', title: 'Evidence withdrawn', stage: 'Test', fields: ['Review (Reviewed → Pending review)'] },
-    { type: 'added', title: 'Same claim title', stage: 'Test', fields: [] },
-    { type: 'changed', title: 'Evidence moved', stage: 'Automate', fields: ['Stage (Build → Automate)'] },
-    { type: 'removed', title: 'Same claim title', stage: 'Plan', fields: [] }
+    { type: 'changed', title: 'Evidence withdrawn', stage: 'Test', date: '2026-12-01',
+      reference: 'B1', fields: ['Review (Reviewed → Pending review)'] },
+    { type: 'added', title: 'Same claim title', stage: 'Test', date: '2026-12-01', reference: 'N1', fields: [] },
+    { type: 'changed', title: 'Evidence moved', stage: 'Automate', date: '2026-12-01',
+      reference: 'B4', fields: ['Stage (Build → Automate)'] },
+    { type: 'removed', title: 'Same claim title', stage: 'Plan', date: '2026-12-01', reference: 'B2', fields: [] }
   ]);
 });
 
@@ -72,4 +74,22 @@ test('uses normalized legacy stages and flags unrelated nonempty backups', () =>
     { added: 0, changed: 0, removed: 0, unchanged: 1 });
   assert.equal(compareWorkspaces(baseline, workspace([claim('other')])).noSharedEntries, true);
   assert.equal(compareWorkspaces(workspace([]), current).noSharedEntries, false);
+});
+
+test('distinguishes same-title claims without exposing saved IDs', () => {
+  const first = claim('private-first-id', { title: 'Verify release', date: '2026-12-01' });
+  const second = claim('private-second-id', { title: 'Verify release', date: '2026-12-02' });
+  const baseline = workspace([first, second]);
+  const [removedFirst] = compareWorkspaces(baseline, workspace([second])).changes;
+  const [removedSecond] = compareWorkspaces(baseline, workspace([first])).changes;
+  assert.deepEqual([removedFirst.reference, removedSecond.reference], ['B1', 'B2']);
+  assert.deepEqual([removedFirst.date, removedSecond.date], ['2026-12-01', '2026-12-02']);
+
+  const current = workspace([
+    { ...second, date: '2026-12-01' }, first,
+    claim('private-new-id', { title: 'Verify release' })
+  ]);
+  const report = compareWorkspaces(baseline, current);
+  assert.deepEqual(report.changes.map(change => change.reference), ['B2', 'N1']);
+  assert.doesNotMatch(JSON.stringify(report), /private-(first|second|new)-id/);
 });

@@ -57,4 +57,6 @@ The verifier reads matching regular files directly inside the supplied directory
 
 Comparison matches claims by their saved IDs and accepts backup versions 1 through 3. Use a backup from the same project. ProofDesk reads the selected backup in the browser and keeps the current workspace intact. Reopening Release audit starts a fresh comparison.
 
+Each report row shows the entry date and a reference, such as `B2` for the second claim in the baseline backup or `N1` for the first newly added claim in the report. The baseline reference stays the same when you compare again using the same backup.
+
 The [ProofDesk Codex Evidence Pack](docs/CODEX-EVIDENCE.md) records the actual work on this project. The app's sample is separate from that evidence.

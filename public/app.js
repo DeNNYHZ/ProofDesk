@@ -322,7 +322,7 @@ function renderComparison() {
     const row = element('li');
     const description = element('div');
     description.append(element('strong', '', change.title),
-      element('span', '', [change.stage, ...change.fields].join(' · ')));
+      element('span', '', [change.reference, change.stage, change.date, ...change.fields].join(' · ')));
     const label = change.type[0].toUpperCase() + change.type.slice(1);
     row.append(description, element('span', 'status-tag ' + (change.type === 'removed' ? 'changed' : ''), label));
     list.append(row);
@@ -472,6 +472,7 @@ byId('check-file').addEventListener('change', async event => {
     const checked = checkArtifact(entry, candidate);
     saveWorkspace({ ...workspace, entries: workspace.entries.map(item => item === entry ? checked : item) });
     render();
+    if (byId('audit-dialog').open) renderAuditOverview();
     showFeedback(checked.artifact.state === 'matched'
       ? 'The selected file matches the pinned fingerprint.'
       : 'The selected file differs from the pinned fingerprint. The claim is pending review.');
