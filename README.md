@@ -4,7 +4,7 @@ ProofDesk is a standalone evidence workspace for solo builders. Record what chan
 
 ## Run locally
 
-Download and extract [ProofDesk 0.3.0](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.3.0/ProofDesk-0.3.0.zip), then run these commands from the project folder with Node.js 22 or newer. No package installation is needed.
+Run these commands from a source checkout or an extracted ProofDesk ZIP with Node.js 22 or newer. No package installation is needed. [Download the submitted v0.3.0 release](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.3.0/ProofDesk-0.3.0.zip).
 
 ```sh
 npm test
@@ -48,9 +48,9 @@ npm run verify -- trailnote-artifact-manifest.json examples
 
 The verifier reads matching regular files directly inside the supplied directory and returns JSON. Exit code **0** means every file matched, **1** means at least one file was missing or changed, and **2** means the check could not run. A file match verifies bytes against the recorded baseline. Claim review remains a human decision.
 
-## Compare review progress on `next`
+## Compare review progress in v0.4.0
 
-1. From a checkout of `next`, run `npm start` and save a baseline using **Backup → Download JSON**.
+1. Run `npm start` and save a baseline using **Backup → Download JSON**.
 2. Make changes to the workspace. For example, move a reviewed claim back to pending or review a claim in a stage that had no reviewed evidence.
 3. Open **Release audit → Compare with an earlier backup** and select the baseline. The report shows claims added, removed, or changed and stages that gained or lost reviewed coverage.
 4. Use **Download change report** to save the summary as JSON. It includes project and claim titles, stages, and labels for changed fields. Proof notes, links, fingerprints, and raw run details are omitted.
@@ -59,4 +59,4 @@ Comparison matches claims by their saved IDs and accepts backup versions 1 throu
 
 Each report row shows the entry date and a reference, such as `B2` for the second claim in the baseline backup or `N1` for the first newly added claim in the report. The baseline reference stays the same when you compare again using the same backup.
 
-The [ProofDesk Codex Evidence Pack](docs/CODEX-EVIDENCE.md) records the actual work on this project. The app's sample is separate from that evidence.
+See the [v0.4.0 release notes](docs/RELEASE-v0.4.0.md) for setup and compatibility details. The [submitted ProofDesk Codex Evidence Pack](docs/CODEX-EVIDENCE.md) records the challenge work through v0.3.0.
