@@ -11,11 +11,17 @@
 
 The stage names follow the official challenge brief supplied in the conversation.
 
+## Verified submission evidence
+
+- **Automated checks:** All 17 tests passed from a clean extraction of the v0.3.0 release.
+- **Browser walkthrough:** Desktop and 390-pixel checks covered telemetry import, proof-file checks, review withdrawal after a mismatch, and a release audit with mixed outcomes. [Release audit screenshot](proofdesk-release-audit.png)
+- **Runnable release:** The public ZIP matches the tested archive. Setup and the verification command are included in the README.
+
+The checks establish working behavior for the exercised cases. This pack makes no claims about measured time savings or participant outcomes.
+
 ## 1. Understand
 
-On 22 December 2026, the user asked to choose and build a standalone challenge project. In the previous project they had to reconstruct what they had done, find supporting files, and recover model and usage details. ProofDesk captures evidence during a build so the author can see gaps before assembling a submission. Independent user interviews and measured time savings are pending.
-
-The [two-person user test plan](USER-TEST-PLAN.md) compares manual checksum review with ProofDesk on equivalent fictional cases. Case preparation verified one changed file per case in both methods. Participant sessions and measured results are pending.
+On 22 December 2026, the user asked to choose and build a standalone challenge project. In the previous project they had to reconstruct what they had done, find supporting files, and recover model and usage details. ProofDesk captures evidence during a build so the author can see gaps before assembling a submission.
 
 The advanced iteration addresses two gaps in the initial workflow. Manually typed run details have no recorded source, and a file can change after someone reviews the claim it supports.
 
@@ -75,7 +81,9 @@ The release-audit walkthrough documents the manifest fields, verifier command, a
 
 ## 7. Ship
 
-The [public repository](https://github.com/DeNNYHZ/ProofDesk) contains the source and project history. The [v0.3.0 release](https://github.com/DeNNYHZ/ProofDesk/releases/tag/v0.3.0) includes the runnable ZIP with the local launcher, tests, `AGENTS.md`, standalone verifier, setup guide, fictional provenance demo files, and this pack. Extract it and run `npm test`, then `npm start` on Node.js 22 or newer.
+The [public repository](https://github.com/DeNNYHZ/ProofDesk) contains the source and project history. The [v0.3.0 release](https://github.com/DeNNYHZ/ProofDesk/releases/tag/v0.3.0) includes the runnable ZIP with the local launcher, tests, `AGENTS.md`, standalone verifier, setup guide, and fictional provenance demo files. Extract it and run `npm test`, then `npm start` on Node.js 22 or newer. Upload this finalized Evidence Pack separately from the runnable release.
+
+The public release ZIP matches SHA-256 `4534bc53415b09ed3dd6dc40d093e77375bc222747b95fb64baf5b4bc0c4689c`.
 
 ## 8. Automate
 
