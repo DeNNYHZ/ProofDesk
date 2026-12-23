@@ -61,4 +61,4 @@ Comparison matches claims by their saved IDs and accepts backup versions 1 throu
 
 Each report row shows the entry date and a reference, such as `B2` for the second claim in the baseline backup or `N1` for the first newly added claim in the report. The baseline reference stays the same when you compare again using the same backup.
 
-See the [v0.4.0 release notes](docs/RELEASE-v0.4.0.md) for setup and compatibility details. The [submitted ProofDesk Codex Evidence Pack](docs/CODEX-EVIDENCE.md) records the challenge work through v0.3.0.
+See the [v0.4.0 release notes](docs/RELEASE-v0.4.0.md) for setup and compatibility details. The [v0.4.0 Evidence Pack addendum](docs/CODEX-EVIDENCE-v0.4.0.md) records Backup Comparison, PR #1, and release verification. The [submitted ProofDesk Codex Evidence Pack](docs/CODEX-EVIDENCE.md) records the challenge work through v0.3.0.
