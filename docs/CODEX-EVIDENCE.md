@@ -15,6 +15,8 @@ The stage names follow the official challenge brief supplied in the conversation
 
 On 22 December 2026, the user asked to choose and build a standalone challenge project. In the previous project they had to reconstruct what they had done, find supporting files, and recover model and usage details. ProofDesk captures evidence during a build so the author can see gaps before assembling a submission. Independent user interviews and measured time savings are pending.
 
+The [two-person user test plan](USER-TEST-PLAN.md) compares manual checksum review with ProofDesk on equivalent fictional cases. Case preparation verified one changed file per case in both methods. Participant sessions and measured results are pending.
+
 The advanced iteration addresses two gaps in the initial workflow. Manually typed run details have no recorded source, and a file can change after someone reviews the claim it supports.
 
 Reviewers also needed to check multiple pinned files together and reproduce the result independently of the author's browser workspace.
