@@ -618,6 +618,7 @@ byId('backup-file').addEventListener('change', async event => {
     if (!confirm('Restore "' + next.title + '"? This replaces the workspace currently on this device.')) return;
     saveWorkspace(next);
     selectStage('');
+    if (byId('audit-dialog').open) renderAuditOverview();
     showFeedback('Workspace restored.');
   } catch (error) {
     showFeedback(error instanceof SyntaxError ? 'This file is not a valid JSON backup.' : error.message);
