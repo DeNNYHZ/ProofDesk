@@ -1,6 +1,7 @@
 import { EFFORTS, KINDS, STAGES, exportMarkdown, normalizeEntry, normalizeWorkspace, summarize } from './model.js';
 import { MAX_IMPORT_BYTES, checkArtifact, fingerprintFile, readCodexRuns, runDetails } from './provenance.js';
 import { applyFileAudit, auditOverview, compareFiles, createManifest } from './audit.js';
+import { compareWorkspaces } from './comparison.js';
 
 // Keep the existing storage key so saved workspaces can migrate on their next load.
 const STORE = 'proofdesk.workspace.v1';
@@ -50,6 +51,7 @@ let pinBusy = false;
 let importBusy = false;
 let fileCheckTarget = null;
 let auditVersion = 0;
+let comparisonBaseline = null;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -246,23 +248,28 @@ function download(filename, type, data) {
 
 const filename = suffix => (workspace.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'proofdesk') + suffix;
 
+function renderSummary(id, pairs) {
+  const overview = byId(id);
+  overview.replaceChildren();
+  for (const [label, value] of pairs) {
+    const row = element('div');
+    row.append(element('dt', '', label), element('dd', '', value));
+    overview.append(row);
+  }
+}
+
 function renderAuditOverview() {
   const details = auditOverview(workspace.entries);
-  const overview = byId('audit-overview');
-  overview.replaceChildren();
-  for (const [label, value] of [
+  renderSummary('audit-overview', [
     ['Stages without reviewed evidence', details.uncovered.join(', ') || 'None'],
     ['Claims pending review', details.drafts],
     ['Pinned files', details.pinned],
     ['Pinned files awaiting a check', details.unchecked],
     ['Recorded mismatches', details.changed]
-  ]) {
-    const row = element('div');
-    row.append(element('dt', '', label), element('dd', '', value));
-    overview.append(row);
-  }
+  ]);
   byId('choose-audit-files').disabled = !details.pinned;
   byId('download-manifest').disabled = !details.pinned;
+  renderComparison();
 }
 
 function auditMessage(message) {
@@ -273,11 +280,87 @@ function auditMessage(message) {
 
 byId('open-audit').addEventListener('click', () => {
   auditVersion++;
+  comparisonBaseline = null;
+  byId('comparison-panel').open = false;
+  byId('choose-comparison-file').disabled = false;
+  comparisonMessage('');
   renderAuditOverview();
   auditMessage('');
   byId('audit-results').replaceChildren();
   byId('audit-results').hidden = true;
   byId('audit-dialog').showModal();
+});
+
+function comparisonMessage(message) {
+  const status = byId('comparison-feedback');
+  status.textContent = message;
+  status.hidden = !message;
+}
+
+function renderComparison() {
+  byId('comparison-results').hidden = !comparisonBaseline;
+  byId('download-comparison').hidden = !comparisonBaseline;
+  if (!comparisonBaseline) return;
+
+  const report = compareWorkspaces(comparisonBaseline, workspace);
+  const projects = byId('comparison-projects');
+  projects.textContent = 'Backup: ' + report.baselineTitle + ' · Current: ' + report.currentTitle +
+    (report.goalChanged ? ' · Project goal changed' : '') +
+    (report.noSharedEntries ? ' · No shared entries. Check that you picked the intended backup.' : '');
+  renderSummary('comparison-overview', [
+    ['Reviewed stage coverage lost', report.lostStages.join(', ') || 'None'],
+    ['Reviewed stage coverage gained', report.gainedStages.join(', ') || 'None'],
+    ['Claims added', report.counts.added],
+    ['Claims changed', report.counts.changed],
+    ['Claims removed', report.counts.removed],
+    ['Claims unchanged', report.counts.unchanged]
+  ]);
+
+  const list = byId('comparison-items');
+  list.replaceChildren();
+  for (const change of report.changes) {
+    const row = element('li');
+    const description = element('div');
+    description.append(element('strong', '', change.title),
+      element('span', '', [change.reference, change.stage, change.date, ...change.fields].join(' · ')));
+    const label = change.type[0].toUpperCase() + change.type.slice(1);
+    row.append(description, element('span', 'status-tag ' + (change.type === 'removed' ? 'changed' : ''), label));
+    list.append(row);
+  }
+  list.hidden = !report.changes.length;
+}
+
+byId('choose-comparison-file').addEventListener('click', () => byId('comparison-file').click());
+byId('comparison-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const version = auditVersion;
+  const choose = byId('choose-comparison-file');
+  choose.disabled = true;
+  comparisonBaseline = null;
+  renderComparison();
+  comparisonMessage('Reading backup…');
+  try {
+    if (file.size > MAX_IMPORT_BYTES) throw new Error('Choose a backup under 25 MiB.');
+    const baseline = normalizeWorkspace(JSON.parse(await file.text()));
+    if (version !== auditVersion || !byId('audit-dialog').open) return;
+    comparisonBaseline = baseline;
+    renderComparison();
+    comparisonMessage('Comparison ready.');
+  } catch (error) {
+    if (version === auditVersion) comparisonMessage(error instanceof SyntaxError
+      ? 'This file is not a valid JSON backup.' : error.message);
+  } finally {
+    if (version === auditVersion) choose.disabled = false;
+  }
+});
+
+byId('download-comparison').addEventListener('click', () => {
+  if (!comparisonBaseline) return;
+  const report = compareWorkspaces(comparisonBaseline, workspace);
+  download(filename('-review-comparison.json'), 'application/json', JSON.stringify(report, null, 2));
+  comparisonMessage('Change report downloaded.');
 });
 
 byId('choose-audit-files').addEventListener('click', () => byId('audit-files').click());
@@ -389,6 +472,7 @@ byId('check-file').addEventListener('change', async event => {
     const checked = checkArtifact(entry, candidate);
     saveWorkspace({ ...workspace, entries: workspace.entries.map(item => item === entry ? checked : item) });
     render();
+    if (byId('audit-dialog').open) renderAuditOverview();
     showFeedback(checked.artifact.state === 'matched'
       ? 'The selected file matches the pinned fingerprint.'
       : 'The selected file differs from the pinned fingerprint. The claim is pending review.');
@@ -534,6 +618,7 @@ byId('backup-file').addEventListener('change', async event => {
     if (!confirm('Restore "' + next.title + '"? This replaces the workspace currently on this device.')) return;
     saveWorkspace(next);
     selectStage('');
+    if (byId('audit-dialog').open) renderAuditOverview();
     showFeedback('Workspace restored.');
   } catch (error) {
     showFeedback(error instanceof SyntaxError ? 'This file is not a valid JSON backup.' : error.message);

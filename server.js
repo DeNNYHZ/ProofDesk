@@ -6,6 +6,7 @@ const assets = {
   '/style.css': ['style.css', 'text/css'],
   '/app.js': ['app.js', 'text/javascript'],
   '/audit.js': ['audit.js', 'text/javascript'],
+  '/comparison.js': ['comparison.js', 'text/javascript'],
   '/model.js': ['model.js', 'text/javascript'],
   '/provenance.js': ['provenance.js', 'text/javascript']
 };

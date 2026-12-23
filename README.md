@@ -48,4 +48,15 @@ npm run verify -- trailnote-artifact-manifest.json examples
 
 The verifier reads matching regular files directly inside the supplied directory and returns JSON. Exit code **0** means every file matched, **1** means at least one file was missing or changed, and **2** means the check could not run. A file match verifies bytes against the recorded baseline. Claim review remains a human decision.
 
+## Compare review progress on `next`
+
+1. From a checkout of `next`, run `npm start` and save a baseline using **Backup → Download JSON**.
+2. Make changes to the workspace. For example, move a reviewed claim back to pending or review a claim in a stage that had no reviewed evidence.
+3. Open **Release audit → Compare with an earlier backup** and select the baseline. The report shows claims added, removed, or changed and stages that gained or lost reviewed coverage.
+4. Use **Download change report** to save the summary as JSON. It includes project and claim titles, stages, and labels for changed fields. Proof notes, links, fingerprints, and raw run details are omitted.
+
+Comparison matches claims by their saved IDs and accepts backup versions 1 through 3. Use a backup from the same project. ProofDesk reads the selected backup in the browser and keeps the current workspace intact. Reopening Release audit starts a fresh comparison.
+
+Each report row shows the entry date and a reference, such as `B2` for the second claim in the baseline backup or `N1` for the first newly added claim in the report. The baseline reference stays the same when you compare again using the same backup.
+
 The [ProofDesk Codex Evidence Pack](docs/CODEX-EVIDENCE.md) records the actual work on this project. The app's sample is separate from that evidence.
