@@ -4,7 +4,7 @@ ProofDesk is a standalone evidence workspace for solo builders. Record what chan
 
 ## Run locally
 
-Run these commands from a source checkout or an extracted ProofDesk ZIP with Node.js 22 or newer. No package installation is needed. [Download the submitted v0.3.0 release](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.3.0/ProofDesk-0.3.0.zip).
+With Node.js 22 or newer, run these commands from a source checkout or the extracted ZIP. No package installation is needed. [View the v0.4.0 release](https://github.com/DeNNYHZ/ProofDesk/releases/tag/v0.4.0) · [Download the v0.4.0 runnable ZIP](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.4.0/ProofDesk-0.4.0.zip).
 
 ```sh
 npm test
@@ -36,6 +36,8 @@ The importer reads Codex rollout JSONL with turn context and token-counter event
 Version 0.2.0 also reads version 1 and 2 JSON backups. Older entries keep their existing proof and manual run details. Restored or edited workspaces save in version 3 format.
 
 ## Demo Release audit in v0.3.0
+
+The original challenge build is available as a [v0.3.0 runnable ZIP](https://github.com/DeNNYHZ/ProofDesk/releases/download/v0.3.0/ProofDesk-0.3.0.zip).
 
 1. Pin [the original result file](examples/trailnote-result.txt) to a claim. Open **Release audit** to see uncovered stages, pending claims, and pinned files that still need a check.
 2. Choose **Check files** and select your proof files. ProofDesk matches filenames exactly and updates checks for unambiguous selections. Changed files return to pending review. Unselected files and conflicting duplicate filenames keep their existing state.
